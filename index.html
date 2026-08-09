@@ -3,139 +3,181 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
-<meta name="description" content="ZEITSCHULD – Strategie-Testversion über Gegenwart, Zukunft und die Folgen heutiger Entscheidungen.">
-<meta name="author" content="Ralf Peter Jung">
-<meta name="copyright" content="© 2026 Ralf Peter Jung. Alle Rechte vorbehalten.">
-<title>ZEITSCHULD – Testversion</title>
+<meta name="theme-color" content="#08111f">
+<title>ZEITSCHULD V3</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="wrap">
-<header>
-  <div><span class="tag">STRATEGIE-TESTVERSION</span><h1>ZEITSCHULD</h1><p>Baue Wohlstand auf, ohne deine Zukunft zu zerstören.</p></div>
-  <button id="help" type="button">Anleitung / Help</button>
+<div class="app">
+<header class="topbar">
+  <div>
+    <div class="kicker">POLITIK · WIRTSCHAFT · ZEIT</div>
+    <h1>ZEITSCHULD</h1>
+    <div class="subtitle">Du bist Bürgermeister. Jede Entscheidung verändert deine Stadt und ihre Zukunft.</div>
+  </div>
+  <div class="top-actions">
+    <button id="guideBtn">Anleitung DE/EN</button>
+    <button id="rankingBtn">Rangliste</button>
+  </div>
 </header>
 
-<section id="start" class="panel center">
-  <div class="timeline" aria-label="Zeitlinie"><span>Vergangenheit</span><i></i><b>Gegenwart</b><i></i><span>Zukunft</span></div>
-  <h2>Deine Stadt im Jahr 2040</h2>
-  <p>Du kannst Geld, Energie und Wissen aus der Zukunft holen. Jeder Vorteil erhöht jedoch die Zeitschuld.</p>
-  <button id="newGame" type="button" class="primary">Spiel starten</button>
-  <button id="continueGame" type="button" class="hidden">Fortsetzen</button>
+<section id="startScreen" class="screen card hero">
+  <div class="city-scene" id="startCity">
+    <div class="sky"></div><div class="sun"></div>
+    <div class="buildings">
+      <i style="--h:35%"></i><i style="--h:52%"></i><i style="--h:42%"></i><i style="--h:65%"></i><i style="--h:48%"></i><i style="--h:73%"></i><i style="--h:55%"></i>
+    </div>
+    <div class="river"></div>
+  </div>
+  <h2>Willkommen im Rathaus</h2>
+  <p>100 Level. Zehn Entwicklungsphasen. Du musst Haushalt, Wirtschaft, Recht, Zustimmung und Zeitschuld gleichzeitig beherrschen.</p>
+  <div class="start-buttons">
+    <button id="newBtn" class="primary">Neues Spiel</button>
+    <button id="continueBtn" class="hidden">Fortsetzen</button>
+  </div>
 </section>
 
-<main id="game" class="hidden">
-<section class="stats" aria-label="Spielwerte">
-  <div><small>Jahr</small><strong id="year"></strong></div>
-  <div><small>Vermögen</small><strong id="money"></strong></div>
-  <div><small>Bevölkerung</small><strong id="population"></strong></div>
-  <div><small>Zufriedenheit</small><strong id="happiness"></strong></div>
-  <div><small>Zeitschuld</small><strong id="debt"></strong></div>
-  <div><small>Wirtschaft</small><strong id="economy"></strong></div>
+<main id="gameScreen" class="hidden">
+<section class="hud">
+  <div class="metric"><span>Level</span><b id="levelV">1 / 100</b></div>
+  <div class="metric"><span>Jahr</span><b id="yearV">2040</b></div>
+  <div class="metric"><span>Budget</span><b id="budgetV"></b></div>
+  <div class="metric"><span>Schulden</span><b id="debtV"></b></div>
+  <div class="metric"><span>Zustimmung</span><b id="approvalV"></b></div>
+  <div class="metric danger"><span>Zeitschuld</span><b id="timeDebtV"></b></div>
 </section>
 
-<section class="panel">
-  <div class="row"><div><span class="tag">ZUKUNFTSSTABILITÄT</span><h2 id="debtTitle"></h2></div><b id="debtPercent"></b></div>
-  <div class="meter" aria-hidden="true"><div id="debtBar"></div></div>
-  <p id="debtText"></p>
-</section>
+<section class="layout">
+  <div>
+    <section class="card city-card">
+      <div class="section-row">
+        <div><div class="kicker">DEINE STADT</div><h2 id="cityStatusTitle">Stadtlage</h2></div>
+        <span id="phaseBadge" class="badge"></span>
+      </div>
+      <div id="cityScene" class="city-scene dynamic">
+        <div class="sky"></div><div class="sun"></div>
+        <div class="time-rift"></div>
+        <div class="buildings" id="buildings"></div>
+        <div class="river"></div>
+        <div class="protest" id="protest">⚠ PROTESTE VOR DEM RATHAUS</div>
+      </div>
+      <div class="city-mini">
+        <span>👥 <b id="popV"></b></span>
+        <span>🏭 Wirtschaft <b id="economyV"></b></span>
+        <span>🏫 Soziales <b id="socialV"></b></span>
+        <span>🔬 Forschung <b id="researchV"></b></span>
+        <span>🌱 Umwelt <b id="environmentV"></b></span>
+      </div>
+    </section>
 
-<section class="panel">
-  <span class="tag">RUNDE <span id="round"></span> VON 20</span>
-  <h2>Wähle deine nächste Entscheidung</h2>
-  <div id="actions" class="actions"></div>
-</section>
+    <section class="card event-card">
+      <div class="kicker" id="eventKicker">LEVEL 1</div>
+      <h2 id="eventTitle"></h2>
+      <p id="eventText"></p>
+      <div id="lawBox" class="law-box hidden"></div>
+      <div id="choices" class="choices"></div>
+    </section>
+  </div>
 
-<section class="grid2">
-  <div class="panel"><span class="tag">EREIGNIS</span><h2 id="eventTitle">Die Stadt wartet</h2><p id="eventText">Triff deine erste Entscheidung.</p></div>
-  <div class="panel"><span class="tag">BERATERIN</span><h2>Dr. Nova</h2><p id="advice"></p></div>
-</section>
+  <aside>
+    <section class="card">
+      <div class="kicker">HAUSHALT</div>
+      <h3>Kommunale Finanzen</h3>
+      <div class="barline"><span>Schuldengrenze</span><b id="debtLimitText"></b></div>
+      <div class="bar"><i id="debtBar"></i></div>
+      <div class="smallgrid">
+        <span>Jahreseinnahmen <b id="incomeV"></b></span>
+        <span>Pflichtausgaben <b id="mandatoryV"></b></span>
+        <span>Kreditspielraum <b id="creditRoomV"></b></span>
+      </div>
+      <div id="brakeWarning" class="warning hidden">🔒 Schuldengrenze aktiv – neue Kredite eingeschränkt.</div>
+    </section>
 
-<section class="panel controls">
-  <button id="save" type="button">Speichern</button>
-  <button id="restart" type="button" class="danger">Neu starten</button>
+    <section class="card">
+      <div class="kicker">POLITISCHE LAGE</div>
+      <h3>Bürgermeisteramt</h3>
+      <div class="barline"><span>Zustimmung</span><b id="approvalText"></b></div>
+      <div class="bar approval"><i id="approvalBar"></i></div>
+      <p id="electionForecast"></p>
+    </section>
+
+    <section class="card">
+      <div class="kicker">ZUKUNFTSRADAR</div>
+      <h3>Prognose Level 100</h3>
+      <div class="forecast-number" id="forecastDebt"></div>
+      <p id="forecastText"></p>
+    </section>
+
+    <section class="card">
+      <div class="kicker">STÄDTEVERGLEICH</div>
+      <div id="miniCompare"></div>
+      <button id="compareBtn" class="wide">Vergleich öffnen</button>
+    </section>
+  </aside>
 </section>
 </main>
 
-<section id="end" class="panel center hidden">
-  <span class="tag">SIMULATION BEENDET</span>
-  <h2 id="endTitle"></h2><p id="endText"></p>
-  <div id="score" class="score"></div>
-  <button id="again" type="button" class="primary">Noch einmal spielen</button>
+<section id="intermission" class="screen card hidden">
+  <div class="kicker">STADTLAGE NACH DEINER ENTSCHEIDUNG</div>
+  <h2 id="interTitle"></h2>
+  <div id="interCity" class="city-scene dynamic snapshot">
+    <div class="sky"></div><div class="sun"></div><div class="time-rift"></div>
+    <div class="buildings" id="interBuildings"></div><div class="river"></div>
+  </div>
+  <div class="result-grid">
+    <div><span>Zustimmung</span><b id="interApproval"></b></div>
+    <div><span>Wirtschaft</span><b id="interEconomy"></b></div>
+    <div><span>Schulden</span><b id="interDebt"></b></div>
+    <div><span>Zeitschuld</span><b id="interTimeDebt"></b></div>
+  </div>
+  <div class="forecast-box">
+    <h3>Zukunftsprognose</h3>
+    <p id="interForecast"></p>
+  </div>
+  <button id="nextBtn" class="primary">Weiter zu Level <span id="nextLevelLabel"></span></button>
 </section>
 
-<footer>
-  <p>© 2026 Ralf Peter Jung. Alle Rechte vorbehalten. / All rights reserved.</p>
-  <button id="copyrightInfo" type="button" class="linkbutton">Copyright</button>
-</footer>
+<section id="compareScreen" class="screen card hidden">
+  <div class="section-row"><div><div class="kicker">BENCHMARK</div><h2>Städtevergleich</h2></div><button id="closeCompare">Zurück</button></div>
+  <p>KI-Städte entwickeln sich parallel mit unterschiedlichen Strategien. So siehst du, ob deine Stadt relativ gut oder schlecht dasteht.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Rang</th><th>Stadt</th><th>Entwicklung</th><th>Wirtschaft</th><th>Schulden</th><th>Zustimmung</th><th>Zeitschuld</th></tr></thead>
+    <tbody id="compareBody"></tbody>
+  </table></div>
+  <div id="compareVerdict" class="forecast-box"></div>
+</section>
+
+<section id="endScreen" class="screen card hidden">
+  <div class="kicker">AMTSZEIT BEENDET</div>
+  <h2 id="endTitle"></h2>
+  <p id="endText"></p>
+  <div id="endScore" class="scorebox"></div>
+  <h3>Deine lokale Rangliste</h3>
+  <div class="table-wrap"><table><thead><tr><th>#</th><th>Punkte</th><th>Zeitschuld</th><th>Level</th><th>Ende</th></tr></thead><tbody id="rankingBody"></tbody></table></div>
+  <button id="againBtn" class="primary">Neues Spiel</button>
+</section>
+
+<dialog id="guideDialog">
+<button class="dialog-close" id="guideClose">×</button>
+<h2>Spielanleitung / Game Guide</h2>
+<div class="guide-tabs"><button id="deTab" class="active">Deutsch</button><button id="enTab">English</button></div>
+<div id="guideDE">
+<h3>Ziel</h3><p>Bleibe 100 Level im Amt und entwickle eine erfolgreiche Stadt, ohne Haushalt, Bevölkerung oder Zeitlinie zu zerstören.</p>
+<h3>Systeme</h3><p>Budget, Schulden, Zustimmung, Wirtschaft, Soziales, Forschung, Umwelt und Zeitschuld beeinflussen sich gegenseitig.</p>
+<h3>Wahlen</h3><p>Alle 20 Level findet eine Wahl statt. Unter 42 % Zustimmung kannst du dein Amt verlieren. Unter 25 % droht eine vorzeitige Absetzung.</p>
+<h3>Schuldengrenze</h3><p>Ab hoher Verschuldung werden kreditfinanzierte Entscheidungen gesperrt. In Krisen können Sonderbeschlüsse zusätzliche Kredite ermöglichen.</p>
+<h3>Städtevergleich</h3><p>Nach wichtigen Meilensteinen kannst du deine Entwicklung mit KI-Städten vergleichen.</p>
 </div>
-
-<dialog id="dialog">
-  <button id="close" type="button" class="close">×</button>
-  <div class="language-tabs" role="tablist" aria-label="Sprache">
-    <button id="tabDe" type="button" class="tab active">Deutsch</button>
-    <button id="tabEn" type="button" class="tab">English</button>
-  </div>
-  <section id="helpDe">
-    <span class="tag">SPIELANLEITUNG</span>
-    <h2>Gegenwart gegen Zukunft</h2>
-    <p><strong>Ziel:</strong> Baue in 20 Runden eine erfolgreiche Stadt auf und halte gleichzeitig die Zeitschuld unter Kontrolle.</p>
-    <h3>So spielst du</h3>
-    <ol>
-      <li>Pro Runde werden drei mögliche Entscheidungen angeboten.</li>
-      <li>Wähle eine Entscheidung. Ihre Auswirkungen werden sofort berechnet.</li>
-      <li>Danach kann ein zufälliges Ereignis eintreten, zum Beispiel Energieknappheit, Börsenpanik oder ein Zeitparadoxon.</li>
-      <li>Nach jeder Runde vergehen zwei Jahre.</li>
-    </ol>
-    <h3>Wichtige Werte</h3>
-    <ul>
-      <li><strong>Vermögen:</strong> Geld für Investitionen. Ein negativer Kontostand ist möglich, verschlechtert aber deine Lage.</li>
-      <li><strong>Bevölkerung:</strong> Größe deiner Stadt.</li>
-      <li><strong>Zufriedenheit:</strong> Vertrauen und Lebensqualität der Bevölkerung.</li>
-      <li><strong>Wirtschaft:</strong> Stärke deiner lokalen Wirtschaft.</li>
-      <li><strong>Zeitschuld:</strong> Belastung der Zukunft durch heutige Eingriffe. Bei 100 % kollabiert die Zeitlinie.</li>
-    </ul>
-    <h3>Speichern</h3>
-    <p>Das Spiel speichert automatisch lokal im Browser. Zusätzlich kannst du jederzeit auf „Speichern“ drücken. Es werden keine Spielstände an einen Server übertragen.</p>
-    <h3>Ende</h3>
-    <p>Die Simulation endet nach 20 Runden oder sofort bei 100 % Zeitschuld. Die Endpunktzahl berücksichtigt Vermögen, Bevölkerung, Zufriedenheit, Wirtschaft, Forschung, Stabilität und Zeitschuld.</p>
-  </section>
-  <section id="helpEn" class="hidden">
-    <span class="tag">GAME GUIDE</span>
-    <h2>Present versus Future</h2>
-    <p><strong>Goal:</strong> Build a successful city over 20 rounds while keeping your Time Debt under control.</p>
-    <h3>How to play</h3>
-    <ol>
-      <li>Each round offers three possible decisions.</li>
-      <li>Choose one decision. Its effects are calculated immediately.</li>
-      <li>A random event may then occur, such as an energy shortage, market panic or a time paradox.</li>
-      <li>Two years pass after every round.</li>
-    </ol>
-    <h3>Key values</h3>
-    <ul>
-      <li><strong>Wealth:</strong> Money available for investments. Your balance can become negative, but that makes recovery harder.</li>
-      <li><strong>Population:</strong> The size of your city.</li>
-      <li><strong>Happiness:</strong> Public trust and quality of life.</li>
-      <li><strong>Economy:</strong> Strength of your local economy.</li>
-      <li><strong>Time Debt:</strong> The future burden created by present-day interventions. At 100%, the timeline collapses.</li>
-    </ul>
-    <h3>Saving</h3>
-    <p>The game saves automatically in your browser. You can also press “Save” at any time. Save data is not transmitted to a server.</p>
-    <h3>Game end</h3>
-    <p>The simulation ends after 20 rounds or immediately at 100% Time Debt. Your final score considers wealth, population, happiness, economy, research, stability and Time Debt.</p>
-  </section>
+<div id="guideEN" class="hidden">
+<h3>Goal</h3><p>Stay in office for 100 levels and build a successful city without destroying its finances, public trust or timeline.</p>
+<h3>Systems</h3><p>Budget, debt, approval, economy, social stability, research, environment and time debt interact.</p>
+<h3>Elections</h3><p>An election is held every 20 levels. Below 42% approval you may lose office. Below 25% you risk early removal.</p>
+<h3>Debt limit</h3><p>High debt blocks credit-financed choices. Emergency votes can temporarily reopen borrowing.</p>
+<h3>City comparison</h3><p>At milestones you can compare your city against AI-run rivals.</p>
+</div>
 </dialog>
-
-<dialog id="copyrightDialog">
-  <button id="closeCopyright" type="button" class="close">×</button>
-  <span class="tag">COPYRIGHT</span>
-  <h2>ZEITSCHULD</h2>
-  <p>© 2026 Ralf Peter Jung. Alle Rechte vorbehalten.</p>
-  <p>© 2026 Ralf Peter Jung. All rights reserved.</p>
-  <p>Spielkonzept, Texte, Gestaltung und Programmcode dieser Testversion dürfen ohne ausdrückliche Zustimmung des Rechteinhabers nicht kopiert, veröffentlicht, weiterverkauft oder als eigenes Produkt ausgegeben werden.</p>
-</dialog>
+</div>
 <script src="game.js"></script>
 </body>
 </html>

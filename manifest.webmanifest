@@ -1,11 +1,9 @@
 {
-  "name": "ZEITSCHULD – Testversion",
+  "name": "ZEITSCHULD V3",
   "short_name": "ZEITSCHULD",
   "start_url": "./",
-  "scope": "./",
   "display": "standalone",
-  "background_color": "#09101c",
-  "theme_color": "#0b1220",
-  "lang": "de",
-  "description": "Strategie-Testversion über Gegenwart, Zukunft und Zeitschuld."
+  "background_color": "#050b14",
+  "theme_color": "#08111f",
+  "description": "Politik-, Wirtschafts- und Zeitstrategiespiel mit 100 Leveln."
 }

@@ -1,25 +1,30 @@
-# ZEITSCHULD – GitHub-Testversion V2
+# ZEITSCHULD V3 – GitHub-Testversion
 
-© 2026 Ralf Peter Jung. Alle Rechte vorbehalten. / All rights reserved.
-
-## Funktionen
-- 20 Spielrunden
-- 6 Entscheidungen
-- zufällige Ereignisse
-- mehrere Enden
-- lokales Speichern
-- Deutsch/Englisch-Spielanleitung direkt im Spiel
-- responsive Darstellung
+## Enthalten
+- 100 Level in 10 Entwicklungsphasen
+- Bürgermeisterrolle mit Zustimmung und Wahlen
+- Budget, Pflichtausgaben, Einnahmen und kommunale Schuldengrenze
+- Kreditoptionen und Notlagenbeschluss
+- Wirtschaft, Soziales, Forschung, Umwelt, Bevölkerung
+- Zeitschuld mit Prognose bis Level 100
+- Dynamische Stadtansicht nach Entscheidungen
+- Zwischenbild nach jeder Entscheidung
+- KI-Konkurrenzstädte und Städtevergleich
+- lokale Punkte-/Zeitschuld-Rangliste
+- zweisprachige Anleitung DE/EN
+- lokale Speicherung
 - PWA-/Offline-Grundfunktion
 
 ## GitHub Pages
-1. ZIP entpacken.
-2. **Nur den Inhalt** des Ordners in die Root-Ebene des Repository hochladen. `index.html` muss direkt oben liegen.
-3. Settings → Pages → Deploy from a branch.
-4. Branch `main`, Ordner `/(root)` wählen und speichern.
-
-## Datenschutz / Speicherung
-Die Testversion nutzt ausschließlich `localStorage` im Browser für den Spielstand. Der Quellcode enthält keine Analytics-, Tracking- oder externen Datenübertragungen. GitHub Pages stellt lediglich die statischen App-Dateien bereit.
+1. Repository anlegen.
+2. Alle Dateien aus diesem Ordner direkt in die oberste Ebene hochladen.
+3. Settings → Pages.
+4. Deploy from a branch.
+5. Branch `main`, Ordner `/(root)`.
+6. Speichern.
 
 ## Hinweis
-Service Worker funktionieren auf GitHub Pages (HTTPS) und auf localhost. Beim direkten Öffnen von `index.html` als lokale Datei kann der Offline-Service-Worker browserbedingt nicht aktiv sein.
+Die Konkurrenzstädte sind in dieser Testversion simulierte KI-Städte. Ein echter Onlinevergleich zwischen Nutzern benötigt später ein Backend / eine Datenbank und ist in GitHub Pages allein nicht möglich.
+
+## Copyright
+© 2026 Ralf Peter Jung. Alle Rechte vorbehalten.
