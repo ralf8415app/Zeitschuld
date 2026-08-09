@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="ZEITSCHULD – Strategie-Testversion über Gegenwart, Zukunft und die Folgen heutiger Entscheidungen.">
+<meta name="author" content="Ralf Peter Jung">
+<meta name="copyright" content="© 2026 Ralf Peter Jung. Alle Rechte vorbehalten.">
+<title>ZEITSCHULD – Testversion</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><span class="tag">STRATEGIE-TESTVERSION</span><h1>ZEITSCHULD</h1><p>Baue Wohlstand auf, ohne deine Zukunft zu zerstören.</p></div>
+  <button id="help" type="button">Anleitung / Help</button>
+</header>
+
+<section id="start" class="panel center">
+  <div class="timeline" aria-label="Zeitlinie"><span>Vergangenheit</span><i></i><b>Gegenwart</b><i></i><span>Zukunft</span></div>
+  <h2>Deine Stadt im Jahr 2040</h2>
+  <p>Du kannst Geld, Energie und Wissen aus der Zukunft holen. Jeder Vorteil erhöht jedoch die Zeitschuld.</p>
+  <button id="newGame" type="button" class="primary">Spiel starten</button>
+  <button id="continueGame" type="button" class="hidden">Fortsetzen</button>
+</section>
+
+<main id="game" class="hidden">
+<section class="stats" aria-label="Spielwerte">
+  <div><small>Jahr</small><strong id="year"></strong></div>
+  <div><small>Vermögen</small><strong id="money"></strong></div>
+  <div><small>Bevölkerung</small><strong id="population"></strong></div>
+  <div><small>Zufriedenheit</small><strong id="happiness"></strong></div>
+  <div><small>Zeitschuld</small><strong id="debt"></strong></div>
+  <div><small>Wirtschaft</small><strong id="economy"></strong></div>
+</section>
+
+<section class="panel">
+  <div class="row"><div><span class="tag">ZUKUNFTSSTABILITÄT</span><h2 id="debtTitle"></h2></div><b id="debtPercent"></b></div>
+  <div class="meter" aria-hidden="true"><div id="debtBar"></div></div>
+  <p id="debtText"></p>
+</section>
+
+<section class="panel">
+  <span class="tag">RUNDE <span id="round"></span> VON 20</span>
+  <h2>Wähle deine nächste Entscheidung</h2>
+  <div id="actions" class="actions"></div>
+</section>
+
+<section class="grid2">
+  <div class="panel"><span class="tag">EREIGNIS</span><h2 id="eventTitle">Die Stadt wartet</h2><p id="eventText">Triff deine erste Entscheidung.</p></div>
+  <div class="panel"><span class="tag">BERATERIN</span><h2>Dr. Nova</h2><p id="advice"></p></div>
+</section>
+
+<section class="panel controls">
+  <button id="save" type="button">Speichern</button>
+  <button id="restart" type="button" class="danger">Neu starten</button>
+</section>
+</main>
+
+<section id="end" class="panel center hidden">
+  <span class="tag">SIMULATION BEENDET</span>
+  <h2 id="endTitle"></h2><p id="endText"></p>
+  <div id="score" class="score"></div>
+  <button id="again" type="button" class="primary">Noch einmal spielen</button>
+</section>
+
+<footer>
+  <p>© 2026 Ralf Peter Jung. Alle Rechte vorbehalten. / All rights reserved.</p>
+  <button id="copyrightInfo" type="button" class="linkbutton">Copyright</button>
+</footer>
+</div>
+
+<dialog id="dialog">
+  <button id="close" type="button" class="close">×</button>
+  <div class="language-tabs" role="tablist" aria-label="Sprache">
+    <button id="tabDe" type="button" class="tab active">Deutsch</button>
+    <button id="tabEn" type="button" class="tab">English</button>
+  </div>
+  <section id="helpDe">
+    <span class="tag">SPIELANLEITUNG</span>
+    <h2>Gegenwart gegen Zukunft</h2>
+    <p><strong>Ziel:</strong> Baue in 20 Runden eine erfolgreiche Stadt auf und halte gleichzeitig die Zeitschuld unter Kontrolle.</p>
+    <h3>So spielst du</h3>
+    <ol>
+      <li>Pro Runde werden drei mögliche Entscheidungen angeboten.</li>
+      <li>Wähle eine Entscheidung. Ihre Auswirkungen werden sofort berechnet.</li>
+      <li>Danach kann ein zufälliges Ereignis eintreten, zum Beispiel Energieknappheit, Börsenpanik oder ein Zeitparadoxon.</li>
+      <li>Nach jeder Runde vergehen zwei Jahre.</li>
+    </ol>
+    <h3>Wichtige Werte</h3>
+    <ul>
+      <li><strong>Vermögen:</strong> Geld für Investitionen. Ein negativer Kontostand ist möglich, verschlechtert aber deine Lage.</li>
+      <li><strong>Bevölkerung:</strong> Größe deiner Stadt.</li>
+      <li><strong>Zufriedenheit:</strong> Vertrauen und Lebensqualität der Bevölkerung.</li>
+      <li><strong>Wirtschaft:</strong> Stärke deiner lokalen Wirtschaft.</li>
+      <li><strong>Zeitschuld:</strong> Belastung der Zukunft durch heutige Eingriffe. Bei 100 % kollabiert die Zeitlinie.</li>
+    </ul>
+    <h3>Speichern</h3>
+    <p>Das Spiel speichert automatisch lokal im Browser. Zusätzlich kannst du jederzeit auf „Speichern“ drücken. Es werden keine Spielstände an einen Server übertragen.</p>
+    <h3>Ende</h3>
+    <p>Die Simulation endet nach 20 Runden oder sofort bei 100 % Zeitschuld. Die Endpunktzahl berücksichtigt Vermögen, Bevölkerung, Zufriedenheit, Wirtschaft, Forschung, Stabilität und Zeitschuld.</p>
+  </section>
+  <section id="helpEn" class="hidden">
+    <span class="tag">GAME GUIDE</span>
+    <h2>Present versus Future</h2>
+    <p><strong>Goal:</strong> Build a successful city over 20 rounds while keeping your Time Debt under control.</p>
+    <h3>How to play</h3>
+    <ol>
+      <li>Each round offers three possible decisions.</li>
+      <li>Choose one decision. Its effects are calculated immediately.</li>
+      <li>A random event may then occur, such as an energy shortage, market panic or a time paradox.</li>
+      <li>Two years pass after every round.</li>
+    </ol>
+    <h3>Key values</h3>
+    <ul>
+      <li><strong>Wealth:</strong> Money available for investments. Your balance can become negative, but that makes recovery harder.</li>
+      <li><strong>Population:</strong> The size of your city.</li>
+      <li><strong>Happiness:</strong> Public trust and quality of life.</li>
+      <li><strong>Economy:</strong> Strength of your local economy.</li>
+      <li><strong>Time Debt:</strong> The future burden created by present-day interventions. At 100%, the timeline collapses.</li>
+    </ul>
+    <h3>Saving</h3>
+    <p>The game saves automatically in your browser. You can also press “Save” at any time. Save data is not transmitted to a server.</p>
+    <h3>Game end</h3>
+    <p>The simulation ends after 20 rounds or immediately at 100% Time Debt. Your final score considers wealth, population, happiness, economy, research, stability and Time Debt.</p>
+  </section>
+</dialog>
+
+<dialog id="copyrightDialog">
+  <button id="closeCopyright" type="button" class="close">×</button>
+  <span class="tag">COPYRIGHT</span>
+  <h2>ZEITSCHULD</h2>
+  <p>© 2026 Ralf Peter Jung. Alle Rechte vorbehalten.</p>
+  <p>© 2026 Ralf Peter Jung. All rights reserved.</p>
+  <p>Spielkonzept, Texte, Gestaltung und Programmcode dieser Testversion dürfen ohne ausdrückliche Zustimmung des Rechteinhabers nicht kopiert, veröffentlicht, weiterverkauft oder als eigenes Produkt ausgegeben werden.</p>
+</dialog>
+<script src="game.js"></script>
+</body>
+</html>

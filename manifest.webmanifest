@@ -1,0 +1,11 @@
+{
+  "name": "ZEITSCHULD – Testversion",
+  "short_name": "ZEITSCHULD",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09101c",
+  "theme_color": "#0b1220",
+  "lang": "de",
+  "description": "Strategie-Testversion über Gegenwart, Zukunft und Zeitschuld."
+}
