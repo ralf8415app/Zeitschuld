@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08111f">
-<title>ZEITSCHULD V3</title>
+<title>ZEITSCHULD V4 – 2,5D Stadt</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,9 +12,9 @@
 <div class="app">
 <header class="topbar">
   <div>
-    <div class="kicker">POLITIK · WIRTSCHAFT · ZEIT</div>
+    <div class="kicker">BÜRGERMEISTER · STADTBAU · WIRTSCHAFT · ZEIT</div>
     <h1>ZEITSCHULD</h1>
-    <div class="subtitle">Du bist Bürgermeister. Jede Entscheidung verändert deine Stadt und ihre Zukunft.</div>
+    <p>Baue eine Stadt, die deine Entscheidungen sichtbar widerspiegelt.</p>
   </div>
   <div class="top-actions">
     <button id="guideBtn">Anleitung DE/EN</button>
@@ -22,17 +22,17 @@
   </div>
 </header>
 
-<section id="startScreen" class="screen card hero">
-  <div class="city-scene" id="startCity">
-    <div class="sky"></div><div class="sun"></div>
-    <div class="buildings">
-      <i style="--h:35%"></i><i style="--h:52%"></i><i style="--h:42%"></i><i style="--h:65%"></i><i style="--h:48%"></i><i style="--h:73%"></i><i style="--h:55%"></i>
+<section id="startScreen" class="screen card start">
+  <div class="intro-city">
+    <div class="iso-preview">
+      <div class="mini-tile t1"></div><div class="mini-tile t2"></div><div class="mini-tile t3"></div>
+      <div class="mini-tile t4"></div><div class="mini-tile t5"></div><div class="mini-tile t6"></div>
+      <div class="preview-tower"></div><div class="preview-house"></div><div class="preview-plant"></div>
     </div>
-    <div class="river"></div>
   </div>
-  <h2>Willkommen im Rathaus</h2>
-  <p>100 Level. Zehn Entwicklungsphasen. Du musst Haushalt, Wirtschaft, Recht, Zustimmung und Zeitschuld gleichzeitig beherrschen.</p>
-  <div class="start-buttons">
+  <h2>Du übernimmst das Rathaus</h2>
+  <p>100 Level, 14 Entwicklungsbereiche und verzweigte Entscheidungen. Eine Industriestadt spielt sich anders als eine Forschungs-, Sozial- oder Zeitstadt.</p>
+  <div class="button-row">
     <button id="newBtn" class="primary">Neues Spiel</button>
     <button id="continueBtn" class="hidden">Fortsetzen</button>
   </div>
@@ -40,71 +40,77 @@
 
 <main id="gameScreen" class="hidden">
 <section class="hud">
-  <div class="metric"><span>Level</span><b id="levelV">1 / 100</b></div>
-  <div class="metric"><span>Jahr</span><b id="yearV">2040</b></div>
+  <div class="metric"><span>Level</span><b id="levelV"></b></div>
   <div class="metric"><span>Budget</span><b id="budgetV"></b></div>
   <div class="metric"><span>Schulden</span><b id="debtV"></b></div>
   <div class="metric"><span>Zustimmung</span><b id="approvalV"></b></div>
+  <div class="metric"><span>Wirtschaft</span><b id="economyV"></b></div>
   <div class="metric danger"><span>Zeitschuld</span><b id="timeDebtV"></b></div>
 </section>
 
-<section class="layout">
-  <div>
+<section class="game-layout">
+  <div class="left-column">
     <section class="card city-card">
       <div class="section-row">
-        <div><div class="kicker">DEINE STADT</div><h2 id="cityStatusTitle">Stadtlage</h2></div>
-        <span id="phaseBadge" class="badge"></span>
+        <div>
+          <div class="kicker">2,5D-STADTANSICHT</div>
+          <h2 id="cityTitle">Nova Stadt</h2>
+        </div>
+        <div class="city-controls">
+          <button class="viewBtn active" data-view="normal">Stadt</button>
+          <button class="viewBtn" data-view="economy">Wirtschaft</button>
+          <button class="viewBtn" data-view="social">Soziales</button>
+          <button class="viewBtn" data-view="time">Zeitschuld</button>
+        </div>
       </div>
-      <div id="cityScene" class="city-scene dynamic">
-        <div class="sky"></div><div class="sun"></div>
-        <div class="time-rift"></div>
-        <div class="buildings" id="buildings"></div>
-        <div class="river"></div>
-        <div class="protest" id="protest">⚠ PROTESTE VOR DEM RATHAUS</div>
+      <div id="cityViewport" class="city-viewport">
+        <div id="isoCity" class="iso-city" aria-label="Isometrische Stadtansicht"></div>
+        <div id="cityAlert" class="city-alert hidden"></div>
       </div>
-      <div class="city-mini">
-        <span>👥 <b id="popV"></b></span>
-        <span>🏭 Wirtschaft <b id="economyV"></b></span>
-        <span>🏫 Soziales <b id="socialV"></b></span>
-        <span>🔬 Forschung <b id="researchV"></b></span>
-        <span>🌱 Umwelt <b id="environmentV"></b></span>
-      </div>
+      <div class="district-strip" id="districtStrip"></div>
     </section>
 
-    <section class="card event-card">
-      <div class="kicker" id="eventKicker">LEVEL 1</div>
-      <h2 id="eventTitle"></h2>
+    <section class="card decision-card">
+      <div class="section-row">
+        <div>
+          <div id="eventKicker" class="kicker"></div>
+          <h2 id="eventTitle"></h2>
+        </div>
+        <span id="pathBadge" class="badge"></span>
+      </div>
       <p id="eventText"></p>
       <div id="lawBox" class="law-box hidden"></div>
       <div id="choices" class="choices"></div>
     </section>
   </div>
 
-  <aside>
+  <aside class="right-column">
     <section class="card">
-      <div class="kicker">HAUSHALT</div>
-      <h3>Kommunale Finanzen</h3>
-      <div class="barline"><span>Schuldengrenze</span><b id="debtLimitText"></b></div>
-      <div class="bar"><i id="debtBar"></i></div>
-      <div class="smallgrid">
-        <span>Jahreseinnahmen <b id="incomeV"></b></span>
-        <span>Pflichtausgaben <b id="mandatoryV"></b></span>
-        <span>Kreditspielraum <b id="creditRoomV"></b></span>
-      </div>
-      <div id="brakeWarning" class="warning hidden">🔒 Schuldengrenze aktiv – neue Kredite eingeschränkt.</div>
+      <div class="kicker">STADTENTWICKLUNG</div>
+      <div class="sector-bars" id="sectorBars"></div>
     </section>
 
     <section class="card">
-      <div class="kicker">POLITISCHE LAGE</div>
-      <h3>Bürgermeisteramt</h3>
+      <div class="kicker">HAUSHALT & SCHULDENGRENZE</div>
+      <div class="barline"><span>Verschuldung</span><b id="debtLimitText"></b></div>
+      <div class="bar"><i id="debtBar"></i></div>
+      <div id="debtWarning" class="warning hidden">🔒 Schuldengrenze aktiv. Kreditwege verändern sich.</div>
+      <div class="smallgrid">
+        <span>Einnahmen <b id="incomeV"></b></span>
+        <span>Pflichtausgaben <b id="mandatoryV"></b></span>
+        <span>Investitionsbudget <b id="investV"></b></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="kicker">WAHLPROGNOSE</div>
       <div class="barline"><span>Zustimmung</span><b id="approvalText"></b></div>
       <div class="bar approval"><i id="approvalBar"></i></div>
-      <p id="electionForecast"></p>
+      <p id="electionText"></p>
     </section>
 
     <section class="card">
       <div class="kicker">ZUKUNFTSRADAR</div>
-      <h3>Prognose Level 100</h3>
       <div class="forecast-number" id="forecastDebt"></div>
       <p id="forecastText"></p>
     </section>
@@ -119,30 +125,33 @@
 </main>
 
 <section id="intermission" class="screen card hidden">
-  <div class="kicker">STADTLAGE NACH DEINER ENTSCHEIDUNG</div>
+  <div class="kicker">STADTBILD NACH DEINER ENTSCHEIDUNG</div>
   <h2 id="interTitle"></h2>
-  <div id="interCity" class="city-scene dynamic snapshot">
-    <div class="sky"></div><div class="sun"></div><div class="time-rift"></div>
-    <div class="buildings" id="interBuildings"></div><div class="river"></div>
+  <div id="interCityViewport" class="city-viewport snapshot">
+    <div id="interIsoCity" class="iso-city"></div>
   </div>
   <div class="result-grid">
     <div><span>Zustimmung</span><b id="interApproval"></b></div>
     <div><span>Wirtschaft</span><b id="interEconomy"></b></div>
-    <div><span>Schulden</span><b id="interDebt"></b></div>
+    <div><span>Budget</span><b id="interBudget"></b></div>
     <div><span>Zeitschuld</span><b id="interTimeDebt"></b></div>
   </div>
   <div class="forecast-box">
+    <h3>Was hat sich sichtbar verändert?</h3>
+    <p id="visualChange"></p>
     <h3>Zukunftsprognose</h3>
     <p id="interForecast"></p>
   </div>
-  <button id="nextBtn" class="primary">Weiter zu Level <span id="nextLevelLabel"></span></button>
+  <button id="nextBtn" class="primary">Weiter</button>
 </section>
 
 <section id="compareScreen" class="screen card hidden">
-  <div class="section-row"><div><div class="kicker">BENCHMARK</div><h2>Städtevergleich</h2></div><button id="closeCompare">Zurück</button></div>
-  <p>KI-Städte entwickeln sich parallel mit unterschiedlichen Strategien. So siehst du, ob deine Stadt relativ gut oder schlecht dasteht.</p>
+  <div class="section-row">
+    <div><div class="kicker">BENCHMARK</div><h2>Städtevergleich</h2></div>
+    <button id="closeCompare">Zurück</button>
+  </div>
   <div class="table-wrap"><table>
-    <thead><tr><th>Rang</th><th>Stadt</th><th>Entwicklung</th><th>Wirtschaft</th><th>Schulden</th><th>Zustimmung</th><th>Zeitschuld</th></tr></thead>
+    <thead><tr><th>#</th><th>Stadt</th><th>Entwicklung</th><th>Wirtschaft</th><th>Soziales</th><th>Schulden</th><th>Zustimmung</th><th>Zeitschuld</th></tr></thead>
     <tbody id="compareBody"></tbody>
   </table></div>
   <div id="compareVerdict" class="forecast-box"></div>
@@ -153,30 +162,31 @@
   <h2 id="endTitle"></h2>
   <p id="endText"></p>
   <div id="endScore" class="scorebox"></div>
-  <h3>Deine lokale Rangliste</h3>
-  <div class="table-wrap"><table><thead><tr><th>#</th><th>Punkte</th><th>Zeitschuld</th><th>Level</th><th>Ende</th></tr></thead><tbody id="rankingBody"></tbody></table></div>
+  <h3>Lokale Rangliste</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Punkte</th><th>Zeitschuld</th><th>Level</th><th>Stadtprofil</th></tr></thead>
+    <tbody id="rankingBody"></tbody>
+  </table></div>
   <button id="againBtn" class="primary">Neues Spiel</button>
 </section>
 
 <dialog id="guideDialog">
-<button class="dialog-close" id="guideClose">×</button>
-<h2>Spielanleitung / Game Guide</h2>
-<div class="guide-tabs"><button id="deTab" class="active">Deutsch</button><button id="enTab">English</button></div>
-<div id="guideDE">
-<h3>Ziel</h3><p>Bleibe 100 Level im Amt und entwickle eine erfolgreiche Stadt, ohne Haushalt, Bevölkerung oder Zeitlinie zu zerstören.</p>
-<h3>Systeme</h3><p>Budget, Schulden, Zustimmung, Wirtschaft, Soziales, Forschung, Umwelt und Zeitschuld beeinflussen sich gegenseitig.</p>
-<h3>Wahlen</h3><p>Alle 20 Level findet eine Wahl statt. Unter 42 % Zustimmung kannst du dein Amt verlieren. Unter 25 % droht eine vorzeitige Absetzung.</p>
-<h3>Schuldengrenze</h3><p>Ab hoher Verschuldung werden kreditfinanzierte Entscheidungen gesperrt. In Krisen können Sonderbeschlüsse zusätzliche Kredite ermöglichen.</p>
-<h3>Städtevergleich</h3><p>Nach wichtigen Meilensteinen kannst du deine Entwicklung mit KI-Städten vergleichen.</p>
-</div>
-<div id="guideEN" class="hidden">
-<h3>Goal</h3><p>Stay in office for 100 levels and build a successful city without destroying its finances, public trust or timeline.</p>
-<h3>Systems</h3><p>Budget, debt, approval, economy, social stability, research, environment and time debt interact.</p>
-<h3>Elections</h3><p>An election is held every 20 levels. Below 42% approval you may lose office. Below 25% you risk early removal.</p>
-<h3>Debt limit</h3><p>High debt blocks credit-financed choices. Emergency votes can temporarily reopen borrowing.</p>
-<h3>City comparison</h3><p>At milestones you can compare your city against AI-run rivals.</p>
-</div>
+  <button class="dialog-close" id="guideClose">×</button>
+  <h2>Spielanleitung / Game Guide</h2>
+  <div class="guide-tabs"><button id="deTab" class="active">Deutsch</button><button id="enTab">English</button></div>
+  <div id="guideDE">
+    <p><b>Neu in V4:</b> Deine Stadt besitzt 14 Entwicklungsbereiche und eine isometrische 2,5D-Ansicht. Entscheidungen bauen sichtbare Bezirke auf oder lassen sie verfallen.</p>
+    <p>Die wichtigsten Pfade sind Wohnen, Gewerbe, Industrie, Bildung, Gesundheit, Energie, Verkehr, Digitalisierung, Sicherheit, Integration, Umwelt, Kultur, Forschung und Zeittechnologie.</p>
+    <p>Entscheidungen schalten Folgeereignisse frei. Wiederholungen werden vermieden; ein industrieller Kurs erzeugt andere Ereignisse als ein sozialer oder technologischer Kurs.</p>
+  </div>
+  <div id="guideEN" class="hidden">
+    <p><b>New in V4:</b> Your city has 14 development sectors and an isometric 2.5D view. Decisions visibly build up or degrade districts.</p>
+    <p>Main paths include housing, commerce, industry, education, health, energy, transport, digitalization, security, integration, environment, culture, research and time technology.</p>
+    <p>Choices unlock follow-up events. Repetition is reduced; industrial, social and technology-focused cities receive different event chains.</p>
+  </div>
 </dialog>
+
+<footer>© 2026 Ralf Peter Jung · Alle Rechte vorbehalten / All rights reserved.</footer>
 </div>
 <script src="game.js"></script>
 </body>

@@ -1,9 +1,9 @@
 {
-  "name": "ZEITSCHULD V3",
+  "name": "ZEITSCHULD V4 – 2,5D Stadt",
   "short_name": "ZEITSCHULD",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#050b14",
+  "background_color": "#050a12",
   "theme_color": "#08111f",
-  "description": "Politik-, Wirtschafts- und Zeitstrategiespiel mit 100 Leveln."
+  "description": "2,5D Bürgermeister-, Stadtbau-, Wirtschafts- und Zeitstrategiespiel."
 }

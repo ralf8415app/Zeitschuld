@@ -1,202 +1,265 @@
-
-const SAVE='zeitschuld-v3-save',RANK='zeitschuld-v3-ranking';
-const phases=[
-'Der neue Bürgermeister','Wirtschaftswachstum','Soziale Spannungen','Energiezeitalter','Digitale Stadt',
-'Finanzkrise','Zeittechnologie','Internationale Macht','Zeitlinienkonflikt','Das Vermächtnis'
-];
-const base=()=>({level:1,year:2040,budget:900,debt:24,debtLimit:80,approval:62,timeDebt:0,population:115000,economy:52,social:58,research:25,environment:55,income:640,mandatory:510,score:0,history:[],flags:{},electionWins:0,lastTimeDebts:[0]});
-let s=base();
-const rivals=[
-{name:'Technopolis',style:'tech',dev:58,economy:66,debt:42,approval:56,timeDebt:18},
-{name:'Greenhaven',style:'green',dev:54,economy:51,debt:20,approval:72,timeDebt:4},
-{name:'Nova City',style:'growth',dev:61,economy:71,debt:55,approval:51,timeDebt:31},
-{name:'Altstadt',style:'safe',dev:48,economy:45,debt:12,approval:68,timeDebt:2}
-];
+const SAVE='zs-v4-save', RANK='zs-v4-rank';
+const sectorMeta={
+ housing:['Wohnen','🏠'],commerce:['Gewerbe','🏪'],industry:['Industrie','🏭'],education:['Bildung','🏫'],
+ health:['Gesundheit','🏥'],energy:['Energie','⚡'],transport:['Verkehr','🚇'],digital:['Digital','💻'],
+ security:['Sicherheit','🚓'],integration:['Integration','🤝'],environment:['Umwelt','🌳'],culture:['Kultur','🎭'],
+ research:['Forschung','🔬'],time:['Zeittech','🌀']
+};
+const fresh=()=>({level:1,year:2040,budget:900,debt:24,debtLimit:80,approval:62,timeDebt:0,economy:52,social:58,population:115000,
+ income:640,mandatory:510,sectors:{housing:38,commerce:40,industry:42,education:35,health:37,energy:45,transport:36,digital:25,security:40,integration:30,environment:48,culture:32,research:24,time:0},
+ flags:{},seen:[],history:[],lastTD:[0],score:0,electionWins:0,view:'normal'});
+let s=fresh();
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const eur=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n*1e6).replace('000.000','Mio.');
-function phase(){return phases[Math.min(9,Math.floor((s.level-1)/10))]}
-function debtRoom(){return Math.max(0,s.debtLimit-s.debt)}
-function forecastTimeDebt(){
-  let arr=s.lastTimeDebts.slice(-8); if(arr.length<2)return Math.round(s.timeDebt+((100-s.level)*0.35));
-  let trend=(arr[arr.length-1]-arr[0])/(arr.length-1);
-  return clamp(Math.round(s.timeDebt+trend*(100-s.level)),0,100);
-}
-function cityDevelopment(){return Math.round((s.economy+s.social+s.research+s.environment+(100-s.debt)+(100-s.timeDebt))/6)}
-function buildCity(targetId){
- const box=$(targetId); box.innerHTML='';
- const count=8+Math.round(cityDevelopment()/12);
- for(let i=0;i<count;i++){let el=document.createElement('i');let h=28+((i*13+s.level*3+s.economy)%48);el.style.setProperty('--h',h+'%');box.appendChild(el)}
-}
-function updateCityFx(){
- const rifts=document.querySelectorAll('.time-rift');rifts.forEach(x=>x.style.display=s.timeDebt>=38?'block':'none');
- $('protest').style.display=s.approval<38?'block':'none';
+const rivals=[
+{name:'Technopolis',economy:72,social:48,debt:52,approval:53,timeDebt:28,dev:62},
+{name:'Greenhaven',economy:54,social:76,debt:20,approval:74,timeDebt:5,dev:65},
+{name:'Nova City',economy:78,social:52,debt:64,approval:49,timeDebt:45,dev:60},
+{name:'Altstadt',economy:47,social:66,debt:15,approval:69,timeDebt:3,dev:57}
+];
+const laws=[
+['Haushaltsrecht','Große neue Ausgaben brauchen Deckung oder einen zulässigen Kreditweg.'],
+['Vergaberecht','Große Bauprojekte dürfen nicht beliebig an einzelne Unternehmen vergeben werden.'],
+['Umweltprüfung','Industrie-, Energie- und Verkehrsprojekte müssen Umweltfolgen berücksichtigen.'],
+['Datenschutz','Digitale Stadttechnik darf Bürgerdaten nicht unbegrenzt auswerten.'],
+['Pflichtversorgung','Schulen, Gesundheit, Sicherheit und Grundversorgung können nicht vollständig gestrichen werden.']
+];
+const chains=[
+{id:'housing_shortage',sector:'housing',min:0,title:'Wohnungsnot verschärft sich',text:'Mieten steigen, Familien ziehen ins Umland und Unternehmen finden weniger Fachkräfte.',choices:[
+ ['Kommunalen Wohnungsbau starten',{budget:-120,debt:5,approval:6,sectors:{housing:13,social:4}}],
+ ['Dichte Hochhauszonen ausweisen',{budget:-45,economy:5,approval:-2,sectors:{housing:10,commerce:3}}],
+ ['Genossenschaften fördern',{budget:-70,approval:5,sectors:{housing:8,integration:4,culture:2}}],
+ ['Bauland teuer verkaufen',{budget:95,approval:-7,economy:3,sectors:{housing:3}}]
+]},
+{id:'industrial_park',sector:'industry',min:35,title:'Neuer Industriepark',text:'Ein Hersteller will ein großes Werk errichten. Arbeitsplätze, Verkehr und Umwelt stehen gegeneinander.',choices:[
+ ['Industriepark genehmigen',{budget:80,economy:10,approval:1,sectors:{industry:13,transport:-3,environment:-6}}],
+ ['Grünen Industriepark verlangen',{budget:-80,economy:6,approval:5,sectors:{industry:8,energy:7,environment:5}}],
+ ['Projekt ablehnen',{approval:2,economy:-4,sectors:{environment:4}}],
+ ['Beteiligung der Stadt',{budget:-150,debt:7,economy:12,sectors:{industry:10,research:4}}]
+]},
+{id:'hospital',sector:'health',min:30,title:'Klinikum am Limit',text:'Die Bevölkerung wächst schneller als die medizinische Versorgung.',choices:[
+ ['Neues Klinikum bauen',{budget:-160,debt:6,approval:8,sectors:{health:15,housing:1}}],
+ ['Bestehendes Klinikum erweitern',{budget:-90,approval:5,sectors:{health:10}}],
+ ['Digitale Versorgung ausbauen',{budget:-65,approval:3,sectors:{health:7,digital:6}}],
+ ['Privaten Betreiber zulassen',{budget:35,approval:-3,economy:3,sectors:{health:5}}]
+]},
+{id:'education_campus',sector:'education',min:35,title:'Bildungscampus 2050',text:'Schulen, Berufsausbildung und Universität konkurrieren um Flächen und Geld.',choices:[
+ ['Universitätscampus bauen',{budget:-140,debt:5,approval:5,economy:4,sectors:{education:10,research:10,housing:1}}],
+ ['Berufsschulen priorisieren',{budget:-85,economy:6,approval:4,sectors:{education:9,industry:4}}],
+ ['Schulen sanieren',{budget:-80,approval:7,sectors:{education:8,social:3}}],
+ ['Bildungsbudget einfrieren',{budget:65,approval:-8,sectors:{education:-4}}]
+]},
+{id:'transit',sector:'transport',min:32,title:'Mobilität kollabiert',text:'Staus, überfüllte Busse und Pendlerfrust bremsen die Stadt.',choices:[
+ ['U-Bahn bauen',{budget:-190,debt:8,approval:7,economy:6,sectors:{transport:15,housing:2,environment:4}}],
+ ['Straßenbahnnetz erweitern',{budget:-110,approval:6,sectors:{transport:11,environment:5}}],
+ ['Autobahnzubringer bauen',{budget:-100,economy:6,approval:1,sectors:{transport:9,environment:-5}}],
+ ['City-Maut einführen',{budget:80,approval:-5,sectors:{transport:5,environment:4}}]
+]},
+{id:'energy_grid',sector:'energy',min:38,title:'Energieversorgung der nächsten Generation',text:'Neue Rechenzentren und Industrie treiben den Strombedarf hoch.',choices:[
+ ['Fusionsreaktor erforschen',{budget:-150,debt:5,economy:5,sectors:{energy:8,research:12,time:2}}],
+ ['Solar- und Speicherquartiere',{budget:-100,approval:6,sectors:{energy:10,environment:9,housing:2}}],
+ ['Gasreserve verlängern',{budget:-45,economy:2,sectors:{energy:6,environment:-6}}],
+ ['Energie aus der Zukunft holen',{budget:90,timeDebt:14,economy:8,sectors:{energy:12,time:10}}]
+]},
+{id:'digital_city',sector:'digital',min:25,title:'Digitale Stadtplattform',text:'Verkehr, Verwaltung und Energie könnten zentral per KI gesteuert werden.',choices:[
+ ['Offene Bürgerplattform',{budget:-75,approval:5,sectors:{digital:9,integration:3,culture:2}}],
+ ['KI-Verwaltung vollständig einführen',{budget:-90,economy:7,approval:-2,sectors:{digital:13,research:7}}],
+ ['Nur interne Digitalisierung',{budget:-45,economy:3,sectors:{digital:7}}],
+ ['Daten an Konzern vergeben',{budget:75,economy:5,approval:-6,sectors:{digital:9,commerce:4}}]
+]},
+{id:'integration',sector:'integration',min:20,title:'Neue Einwohner brauchen Perspektiven',text:'Unterkünfte, Sprache, Schulen und Arbeitsmarkt müssen gleichzeitig funktionieren.',choices:[
+ ['Dezentrale Integration ausbauen',{budget:-95,approval:4,social:6,sectors:{integration:13,housing:3,education:4}}],
+ ['Große Unterkunft erweitern',{budget:-55,approval:-3,sectors:{integration:4,housing:2,security:-1}}],
+ ['Arbeitsmarktprogramm starten',{budget:-65,economy:4,approval:3,sectors:{integration:9,education:4,commerce:3}}],
+ ['Nur Mindestversorgung finanzieren',{budget:45,approval:-7,social:-5,sectors:{integration:-3}}]
+]},
+{id:'culture',sector:'culture',min:25,title:'Die Stadt verliert ihr Zentrum',text:'Innenstadt und Nachtleben verlieren Besucher. Kulturverbände fordern Investitionen.',choices:[
+ ['Kulturquartier bauen',{budget:-80,approval:6,economy:3,sectors:{culture:13,commerce:5}}],
+ ['Großes Stadtfestival',{budget:-35,approval:5,sectors:{culture:7,commerce:3}}],
+ ['Bibliotheken und Jugendzentren',{budget:-50,approval:6,social:4,sectors:{culture:8,education:2}}],
+ ['Kulturförderung kürzen',{budget:50,approval:-7,sectors:{culture:-5}}]
+]},
+{id:'security',sector:'security',min:30,title:'Sicherheitsdebatte',text:'Nach mehreren Vorfällen fordert die Bevölkerung sichtbare Maßnahmen.',choices:[
+ ['Mehr Polizei und Prävention',{budget:-70,approval:5,sectors:{security:10,social:2}}],
+ ['Sozialprävention priorisieren',{budget:-60,approval:5,social:4,sectors:{security:5,integration:4}}],
+ ['KI-Kameras installieren',{budget:-55,approval:1,sectors:{security:9,digital:5}}],
+ ['Keine Sondermaßnahmen',{approval:-5,sectors:{security:-2}}]
+]},
+{id:'greenbelt',sector:'environment',min:35,title:'Grüngürtel oder Bauflächen?',text:'Die Stadt wächst in sensible Freiräume hinein.',choices:[
+ ['Grüngürtel schützen',{budget:-35,approval:5,sectors:{environment:11,housing:-2}}],
+ ['Neues Wohnviertel zulassen',{budget:45,economy:3,sectors:{housing:9,environment:-7}}],
+ ['Öko-Stadtteil bauen',{budget:-120,debt:4,approval:7,sectors:{housing:7,environment:9,energy:4}}],
+ ['Gewerbegebiet ausweisen',{budget:70,economy:6,sectors:{commerce:8,environment:-6}}]
+]},
+{id:'research_breakthrough',sector:'research',min:45,title:'Forschungsdurchbruch',text:'Ein Institut kann eine Technologie entwickeln, die mehrere Stadtbereiche verändern würde.',choices:[
+ ['Stadt finanziert Patent',{budget:-130,debt:5,economy:7,sectors:{research:14,digital:4}}],
+ ['Lizenz mit Industrie teilen',{budget:-60,economy:10,sectors:{research:9,industry:6}}],
+ ['Offene Forschung',{budget:-80,approval:5,sectors:{research:10,education:5}}],
+ ['Zeitforschung ableiten',{budget:-100,timeDebt:7,sectors:{research:8,time:12}}]
+]},
+{id:'time_lab',sector:'time',min:8,title:'Das Chronolabor fordert Freigabe',text:'Die Forscher können eine alternative Version deiner Stadt für wenige Minuten sichtbar machen.',choices:[
+ ['Versuch genehmigen',{budget:-80,timeDebt:10,economy:5,sectors:{time:14,research:6}}],
+ ['Nur Simulationen erlauben',{budget:-40,timeDebt:2,sectors:{time:7,research:5}}],
+ ['Projekt einfrieren',{approval:2,timeDebt:-4,sectors:{time:-2}}],
+ ['Zukunftskapital übertragen',{budget:250,debt:3,timeDebt:18,economy:8,sectors:{time:16}}]
+]},
+{id:'commerce_center',sector:'commerce',min:35,title:'Innenstadt oder Onlinehandel?',text:'Leerstände nehmen zu, während digitale Handelsplattformen wachsen.',choices:[
+ ['Innenstadtfonds',{budget:-70,approval:5,economy:4,sectors:{commerce:11,culture:4}}],
+ ['Logistikzentrum bauen',{budget:-65,economy:8,sectors:{commerce:9,transport:4,environment:-3}}],
+ ['Digitale Händler fördern',{budget:-45,economy:6,sectors:{commerce:7,digital:5}}],
+ ['Marktbereinigung zulassen',{budget:30,approval:-4,sectors:{commerce:-2}}]
+]}
+];
+function applyEffect(e){
+ if(e.budget)s.budget+=e.budget;if(e.debt)s.debt+=e.debt;if(e.approval)s.approval+=e.approval;if(e.timeDebt)s.timeDebt+=e.timeDebt;if(e.economy)s.economy+=e.economy;if(e.social)s.social+=e.social;if(e.population)s.population+=e.population;
+ if(e.sectors)for(const[k,v]of Object.entries(e.sectors))s.sectors[k]=(s.sectors[k]||0)+v;
+ normalize()
 }
 function normalize(){
- ['debt','approval','timeDebt','economy','social','research','environment'].forEach(k=>s[k]=clamp(s[k],0,100));
- s.budget=Math.max(-500,s.budget);s.population=Math.max(1000,s.population)
+ s.debt=clamp(s.debt,0,100);s.approval=clamp(s.approval,0,100);s.timeDebt=clamp(s.timeDebt,0,100);s.economy=clamp(s.economy,0,100);s.social=clamp(s.social,0,100);s.population=Math.max(1000,s.population);
+ for(const k of Object.keys(s.sectors))s.sectors[k]=clamp(s.sectors[k],0,100)
 }
-const laws=[
-['Haushaltsausgleich','Mehrjährige Defizite erhöhen Aufsichts- und Abwahlrisiko.'],
-['Vergaberecht','Große Projekte brauchen ein transparentes Verfahren.'],
-['Umweltprüfung','Großprojekte dürfen Umweltfolgen nicht ignorieren.'],
-['Datenschutz','Digitale Überwachung darf nicht grenzenlos ausgeweitet werden.'],
-['Kommunale Pflichtaufgaben','Schulen, Sicherheit und Grundversorgung können nicht auf null gekürzt werden.']
-];
-function generatedEvent(){
- let p=Math.floor((s.level-1)/10),mod=s.level%10;
- const pools=[
-  [
-   ['Erstes Haushaltsloch','Die Verwaltung meldet höhere Pflichtausgaben als erwartet.',['Ausgaben kürzen','Wachstum fördern','Kredit aufnehmen','Gebühren erhöhen']],
-   ['Sanierungsstau','Brücken und Schulen brauchen Investitionen.',['Sofort sanieren','Nur kritische Schäden','Privatpartner suchen','Vertagen']]
-  ],
-  [
-   ['Großinvestor klopft an','Ein Technologiekonzern erwägt 8.000 neue Arbeitsplätze.',['Steuerbonus geben','Infrastruktur zusagen','Keine Sonderbehandlung','Forschungsdeal anbieten']],
-   ['Wohnungsboom','Die Stadt wächst schneller als der Wohnungsbau.',['Wohnungsbauprogramm','Markt entscheiden lassen','Sozialquote erhöhen','Umland anbinden']]
-  ],
-  [
-   ['Integrationsdruck','Zuzug und knapper Wohnraum belasten Schulen und Verwaltung.',['Integration ausbauen','Unterkünfte erweitern','Wohnungsbau beschleunigen','Verwaltung aufstocken']],
-   ['Proteste','Mehrere Gruppen demonstrieren gegen deine Politik.',['Bürgerdialog','Kurs halten','Sozialpaket','Sicherheitskonzept']]
-  ],
-  [
-   ['Energiekrise','Preise steigen und Betriebe warnen vor Produktionsstopps.',['Fusionsforschung','Erneuerbare ausbauen','Energie aus Zukunft holen','Verbrauch senken']],
-   ['Netzausbau','Das Stromnetz stößt an Grenzen.',['Netz modernisieren','Speicher fördern','Großverbraucher begrenzen','Privat investieren lassen']]
-  ],
-  [
-   ['KI-Verwaltung','Eine KI könnte Genehmigungen massiv beschleunigen.',['KI einführen','Pilotprojekt','Ablehnen','Datenplattform bauen']],
-   ['Smart-City-Kameras','Sicherheit oder Datenschutz?',['Begrenzt einführen','Flächendeckend','Ablehnen','Bürgerentscheid']]
-  ],
-  [
-   ['Schuldengrenze unter Druck','Zinsen steigen und dein Kreditspielraum schrumpft.',['Sparpaket','Steuern erhöhen','Investitionen strecken','Notlagenbeschluss']],
-   ['Rezession','Steuereinnahmen brechen ein.',['Konjunkturprogramm','Haushalt konsolidieren','Unternehmen entlasten','Zukunftskapital']]
-  ],
-  [
-   ['Zeitlabor','Forscher können erstmals Ressourcen aus 2080 übertragen.',['Projekt starten','Klein testen','Verbieten','Privat lizenzieren']],
-   ['Zeitparadoxon','Daten aus zwei Zukunftsversionen widersprechen sich.',['Zeitlinie stabilisieren','Risiko akzeptieren','Daten nutzen','Projekt stoppen']]
-  ],
-  [
-   ['Technologieexport','Andere Städte wollen deine Zeittechnik kaufen.',['Exportieren','Nur Lizenzen','Ablehnen','Geheimabkommen']],
-   ['Städtebündnis','Rivalen schlagen gemeinsame Infrastruktur vor.',['Beitreten','Bedingungen stellen','Ablehnen','Eigenes Bündnis']]
-  ],
-  [
-   ['Alternative Zeitlinie','Eine zweite Version deiner Stadt erscheint in den Messdaten.',['Kontakt herstellen','Abschotten','Technologie tauschen','Zeitlinie löschen']],
-   ['Zukunft warnt dich','Eine Delegation aus 2096 fordert weniger Eingriffe.',['Nachgeben','Verhandeln','Ignorieren','Noch mehr entnehmen']]
-  ],
-  [
-   ['Letzte Amtsperiode','Die Bevölkerung bewertet dein Vermächtnis.',['Schulden tilgen','Großprojekt vollenden','Sozialpakt','Zeitlinie heilen']],
-   ['Finale Entscheidung','Welche Stadt hinterlässt du?',['Wohlstand maximieren','Stabilität sichern','Zeittechnik vollenden','Bürgerwohl priorisieren']]
-  ]
- ];
- let src=pools[p][mod%2]; return {title:src[0],text:src[1],opts:src[2],p}
+function phaseName(){return ['Amtsübernahme','Wachstum','Soziale Stadt','Infrastruktur','Digitale Transformation','Haushaltsdruck','Zeitforschung','Metropole','Zeitlinien','Vermächtnis'][Math.min(9,Math.floor((s.level-1)/10))]}
+function cityDev(){let vals=Object.values(s.sectors);return Math.round(vals.reduce((a,b)=>a+b,0)/vals.length*.7+(100-s.debt)*.12+(100-s.timeDebt)*.08+s.approval*.1)}
+function dominantPath(){
+ let a=Object.entries(s.sectors).sort((x,y)=>y[1]-x[1])[0];return sectorMeta[a[0]][0]+'-Stadt'
 }
-function effectFor(label,p,i){
- let e={budget:0,debt:0,approval:0,timeDebt:0,economy:0,social:0,research:0,environment:0,population:0};
- const l=label.toLowerCase();
- if(l.includes('kredit')||l.includes('zukunftskapital')){e.budget+=260;e.debt+=12;e.approval+=2;e.economy+=6;if(l.includes('zukunft'))e.timeDebt+=9}
- if(l.includes('sparen')||l.includes('kürzen')||l.includes('strecken')){e.budget+=120;e.debt-=6;e.approval-=7;e.social-=5}
- if(l.includes('steuer')||l.includes('gebühren')){e.budget+=95;e.approval-=5;e.economy-=2}
- if(l.includes('integration')||l.includes('sozial')||l.includes('bürgerwohl')||l.includes('dialog')){e.budget-=95;e.social+=10;e.approval+=8;e.population+=800}
- if(l.includes('wohnung')||l.includes('sanier')||l.includes('infrastruktur')||l.includes('netz')){e.budget-=130;e.economy+=5;e.social+=5;e.approval+=4;e.debt+=4}
- if(l.includes('forschung')||l.includes('ki')||l.includes('technologie')||l.includes('daten')){e.budget-=110;e.research+=11;e.economy+=6;e.approval+=1}
- if(l.includes('erneuer')||l.includes('umwelt')||l.includes('verbrauch')){e.budget-=85;e.environment+=10;e.approval+=4;e.economy-=1}
- if(l.includes('zeit')||l.includes('2080')||l.includes('paradoxon')||l.includes('entnehmen')||l.includes('kontakt')){e.timeDebt+= i===0?6:10;e.research+=8;e.economy+=7;e.approval-=2}
- if(l.includes('heilen')||l.includes('stabilis')){e.budget-=140;e.timeDebt-=14;e.approval+=7;e.research+=3}
- if(l.includes('tilgen')){e.budget-=160;e.debt-=14;e.approval+=3}
- if(l.includes('markt entscheiden')||l.includes('keine sonder')||l.includes('ablehnen')||l.includes('verbieten')){e.budget+=20;e.debt-=2;e.approval+=1}
- if(l.includes('sicherheit')||l.includes('kameras')){e.budget-=70;e.approval+=1;e.social-=2}
- if(l.includes('notlagenbeschluss')){e.budget+=320;e.debt+=16;e.approval-=1;s.flags.emergency=true}
- if(l.includes('privat')){e.budget+=80;e.economy+=5;e.approval-=2}
- if(l.includes('großprojekt')||l.includes('wohlstand maximieren')){e.budget-=190;e.debt+=8;e.economy+=12;e.approval+=3}
- if(l.includes('stabilität sichern')){e.budget-=110;e.debt-=8;e.timeDebt-=8;e.social+=6}
- if(Object.values(e).every(v=>v===0)){e.budget-=50+15*i;e.approval+=2-i;e.economy+=3+i}
- return e
+function forecastTD(){
+ const a=s.lastTD.slice(-8);if(a.length<2)return clamp(Math.round(s.timeDebt+(100-s.level)*.25),0,100);
+ const t=(a[a.length-1]-a[0])/(a.length-1);return clamp(Math.round(s.timeDebt+t*(100-s.level)),0,100)
+}
+function selectEvent(){
+ let candidates=chains.filter(c=>s.sectors[c.sector]>=c.min && !s.seen.slice(-9).includes(c.id));
+ // Weight toward sectors currently strong or weak, so different cities diverge.
+ if(!candidates.length)candidates=chains.filter(c=>!s.seen.slice(-6).includes(c.id));
+ candidates.sort((a,b)=>{
+   const da=Math.abs((s.sectors[a.sector]||0)-50),db=Math.abs((s.sectors[b.sector]||0)-50);
+   return db-da
+ });
+ const pool=candidates.slice(0,Math.min(6,candidates.length));
+ return pool[Math.floor(Math.random()*pool.length)]
+}
+function preview(e){
+ let p=[];if(e.budget)p.push(`Budget ${e.budget>0?'+':''}${e.budget} Mio.`);if(e.debt)p.push(`Schulden ${e.debt>0?'+':''}${e.debt}%`);if(e.approval)p.push(`Zustimmung ${e.approval>0?'+':''}${e.approval}`);if(e.timeDebt)p.push(`Zeitschuld ${e.timeDebt>0?'+':''}${e.timeDebt}%`);
+ if(e.sectors){const m=Object.entries(e.sectors).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0];if(m)p.push(`${sectorMeta[m[0]][0]} ${m[1]>0?'+':''}${m[1]}`)}
+ return p.join(' · ')
 }
 function renderEvent(){
- const ev=generatedEvent();$('eventKicker').textContent=`LEVEL ${s.level} · ${phase().toUpperCase()}`;$('eventTitle').textContent=ev.title;$('eventText').textContent=ev.text;
- const law=laws[s.level%laws.length];$('lawBox').classList.toggle('hidden',s.level<6);$('lawBox').innerHTML=`⚖️ <b>${law[0]}</b><br>${law[1]}`;
+ const ev=selectEvent();s.currentEvent=ev.id;
+ $('eventKicker').textContent=`LEVEL ${s.level} · ${phaseName().toUpperCase()}`;$('eventTitle').textContent=ev.title;$('eventText').textContent=ev.text;$('pathBadge').textContent=dominantPath();
+ const law=laws[s.level%laws.length];$('lawBox').classList.toggle('hidden',s.level<5);$('lawBox').innerHTML=`⚖️ <b>${law[0]}</b><br>${law[1]}`;
  $('choices').innerHTML='';
- ev.opts.forEach((o,i)=>{
-   const effect=effectFor(o,ev.p,i),needsCredit=effect.debt>0,locked=(s.debt>=s.debtLimit && needsCredit && !o.toLowerCase().includes('notlagen'));
+ ev.choices.forEach(([label,e],i)=>{
+   const credit=(e.debt||0)>0;const locked=s.debt>=s.debtLimit&&credit&&!label.toLowerCase().includes('tilg')&&!label.toLowerCase().includes('spar');
    const b=document.createElement('button');b.className='choice'+(locked?' locked':'');
-   b.innerHTML=`<strong>${o}</strong><small>${locked?'🔒 Schuldengrenze verhindert diese Option.':preview(effect)}</small>`;
-   if(!locked)b.onclick=()=>choose(o,effect);
+   const sector=e.sectors?Object.keys(e.sectors).sort((a,b)=>Math.abs(e.sectors[b])-Math.abs(e.sectors[a]))[0]:ev.sector;
+   b.innerHTML=`<strong>${label}</strong><small>${locked?'🔒 Schuldengrenze blockiert diese Finanzierungsform.':preview(e)}</small><div class="path">Pfad: ${sectorMeta[sector][1]} ${sectorMeta[sector][0]}</div>`;
+   if(!locked)b.addEventListener('click',()=>choose(label,e,ev));
    $('choices').appendChild(b)
  })
 }
-function preview(e){
- let out=[]; if(e.budget)out.push(`Budget ${e.budget>0?'+':''}${e.budget} Mio.`);if(e.debt)out.push(`Schulden ${e.debt>0?'+':''}${e.debt}%`);if(e.approval)out.push(`Zustimmung ${e.approval>0?'+':''}${e.approval}`);if(e.timeDebt)out.push(`Zeitschuld ${e.timeDebt>0?'+':''}${e.timeDebt}%`);if(e.economy)out.push(`Wirtschaft ${e.economy>0?'+':''}${e.economy}`);return out.join(' · ')
-}
 function yearly(){
- let growth=Math.round((s.economy-50)*1.8);s.income=clamp(590+growth,350,950);s.mandatory=clamp(500+Math.round((s.population-115000)/3500),430,800);
- s.budget+=Math.round((s.income-s.mandatory)/10);if(s.budget<0){s.debt+=3;s.approval-=2}
- s.population+=Math.round((s.social+s.economy-90)*35);
+ const productive=(s.sectors.commerce+s.sectors.industry+s.sectors.digital+s.sectors.research)/4;
+ const socialNeeds=(s.population-115000)/3000;
+ s.income=Math.round(560+productive*2.0+s.economy*1.2);s.mandatory=Math.round(470+socialNeeds+s.sectors.health*.35+s.sectors.education*.3+s.sectors.security*.2);
+ s.budget+=Math.round((s.income-s.mandatory)/12);
+ s.economy=clamp(Math.round((s.sectors.commerce+s.sectors.industry+s.sectors.digital+s.sectors.transport+s.sectors.energy)/5),0,100);
+ s.social=clamp(Math.round((s.sectors.housing+s.sectors.education+s.sectors.health+s.sectors.integration+s.sectors.culture+s.sectors.environment)/6),0,100);
+ const growth=Math.round((s.economy+s.social-95)*45);s.population+=growth;
+ if(s.budget<0){s.debt+=3;s.approval-=2}
+ if(s.sectors.housing<30&&s.population>125000)s.approval-=2;
+ if(s.sectors.transport<30&&s.economy>60)s.economy-=2;
+ if(s.sectors.health<28||s.sectors.education<28)s.approval-=2;
+ normalize()
 }
-function choose(label,e){
- Object.entries(e).forEach(([k,v])=>s[k]+=v); yearly();normalize();s.score+=Math.max(0,10+e.economy+e.social+e.research+e.environment-e.debt-e.timeDebt);
- s.history.push({level:s.level,label,timeDebt:s.timeDebt,approval:s.approval});s.lastTimeDebts.push(s.timeDebt); if(s.lastTimeDebts.length>12)s.lastTimeDebts.shift();
- advanceRivals();save();showIntermission(label)
+function choose(label,e,ev){
+ const before=JSON.parse(JSON.stringify(s.sectors));applyEffect(e);yearly();s.seen.push(ev.id);if(s.seen.length>30)s.seen.shift();s.history.push({level:s.level,event:ev.id,label});
+ s.lastTD.push(s.timeDebt);if(s.lastTD.length>12)s.lastTD.shift();s.score+=Math.max(5,cityDev()-45);advanceRivals();save();showInter(label,before)
+}
+function sectorChanges(before){
+ let arr=Object.keys(s.sectors).map(k=>[k,s.sectors[k]-before[k]]).filter(x=>x[1]!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
+ return arr.map(([k,v])=>`${sectorMeta[k][1]} ${sectorMeta[k][0]} ${v>0?'verbessert':'verschlechtert'} (${v>0?'+':''}${v})`).join(' · ')||'Keine großen baulichen Veränderungen.'
+}
+function election(){
+ if(s.level%20!==0)return true;
+ const chance=clamp(s.approval+(s.economy-50)*.25+(s.social-50)*.18-(s.debt-50)*.12-s.timeDebt*.08,5,95);
+ if(chance>=50){s.electionWins++;s.approval=clamp(s.approval+3,0,100);return true}return false
 }
 function advanceRivals(){
- rivals.forEach((r,idx)=>{
-   let factor=1+(s.level/130);r.economy=clamp(r.economy+(idx===0?1.0:idx===2?1.2:.4)*factor,0,100);
-   r.debt=clamp(r.debt+(idx===2?1.0:idx===1?-.2:.3),0,100);r.approval=clamp(r.approval+(Math.random()*3-1.4),20,90);
-   r.timeDebt=clamp(r.timeDebt+(idx===0?.5:idx===2?.9:idx===1?.05:.1),0,100);r.dev=Math.round((r.economy+(100-r.debt)+r.approval+(100-r.timeDebt))/4)
- })
+ rivals.forEach((r,i)=>{r.economy=clamp(r.economy+(i===0?1.1:i===2?1.25:.45),0,100);r.social=clamp(r.social+(i===1?.8:.2),0,100);r.debt=clamp(r.debt+(i===2?.9:i===1?-.1:.25),0,100);r.approval=clamp(r.approval+(Math.random()*3-1.4),20,90);r.timeDebt=clamp(r.timeDebt+(i===2?.7:i===0?.35:.08),0,100);r.dev=Math.round((r.economy+r.social+(100-r.debt)+r.approval+(100-r.timeDebt))/5)})
 }
-function electionCheck(){
- if(s.level%20!==0)return true;
- let chance=clamp(s.approval+(s.economy-50)*.25-(s.debt-50)*.12-s.timeDebt*.08,5,95);
- let win=chance>=50; if(win){s.electionWins++;s.approval+=3;return true} return false
+function makeBuilding(type,value){
+ const h=Math.max(22,Math.round(20+value*.82));
+ return `<div class="iso-building type-${type}" style="--bh:${h}px"><div class="cube-top"></div><div class="cube-front"></div><div class="cube-side"></div></div>`
 }
-function showIntermission(label){
- $('gameScreen').classList.add('hidden');$('intermission').classList.remove('hidden');$('interTitle').textContent=`Folgen von „${label}“`;
- buildCity('interBuildings');updateCityFx();$('interApproval').textContent=Math.round(s.approval)+' %';$('interEconomy').textContent=Math.round(s.economy);$('interDebt').textContent=Math.round(s.debt)+' %';$('interTimeDebt').textContent=Math.round(s.timeDebt)+' %';
- let f=forecastTimeDebt();$('interForecast').textContent=`Wenn sich dein Kurs ähnlich fortsetzt, liegt die Zeitschuld am Ende voraussichtlich bei etwa ${f} %. Prognosesicherheit: ${Math.max(45,82-s.timeDebt/2).toFixed(0)} %.`;
- $('nextLevelLabel').textContent=Math.min(100,s.level+1)
+function renderCity(targetId,view=s.view){
+ const root=$(targetId);root.innerHTML='';root.className='iso-city'+(view==='normal'?'':` overlay-${view}`);
+ const sectors=Object.keys(sectorMeta);let index=0;
+ for(let y=0;y<6;y++)for(let x=0;x<6;x++){
+   const tile=document.createElement('div');tile.className='iso-tile';tile.style.left=(x*112)+'px';tile.style.top=(y*112)+'px';
+   // road cross and river edges
+   if(x===2||y===3){tile.classList.add('road')}
+   else{
+     const k=sectors[index%sectors.length];index++;
+     if(k==='environment'&&s.sectors.environment>55)tile.classList.add('park');
+     tile.innerHTML=makeBuilding(k,s.sectors[k]);
+     tile.dataset.sector=k;
+   }
+   root.appendChild(tile)
+ }
+ if(s.timeDebt>=35){const g=document.createElement('div');g.className='time-glitch';root.appendChild(g)}
+}
+function update(){
+ $('levelV').textContent=`${s.level}/100`;$('budgetV').textContent=`${Math.round(s.budget)} Mio. €`;$('debtV').textContent=`${Math.round(s.debt)}%`;$('approvalV').textContent=`${Math.round(s.approval)}%`;$('economyV').textContent=Math.round(s.economy);$('timeDebtV').textContent=`${Math.round(s.timeDebt)}%`;
+ $('debtLimitText').textContent=`${Math.round(s.debt)} / ${s.debtLimit}%`;$('debtBar').style.width=Math.min(100,s.debt/s.debtLimit*100)+'%';$('debtWarning').classList.toggle('hidden',s.debt<s.debtLimit);
+ $('incomeV').textContent=Math.round(s.income)+' Mio.';$('mandatoryV').textContent=Math.round(s.mandatory)+' Mio.';$('investV').textContent=Math.max(0,Math.round(s.budget))+' Mio.';
+ $('approvalText').textContent=Math.round(s.approval)+'%';$('approvalBar').style.width=s.approval+'%';$('electionText').textContent=s.approval>=60?'Wiederwahl derzeit wahrscheinlich.':s.approval>=42?'Wahl bleibt offen.':'⚠ Amtsverlust wahrscheinlich.';
+ const f=forecastTD();$('forecastDebt').textContent=f+'%';$('forecastText').textContent=f<30?'Stabile Zeitlinie erwartet.':f<60?'Erhöhtes Risiko.':f<85?'Hohe Zeitkonflikt-Gefahr.':'Kollaps wahrscheinlich.';
+ $('cityTitle').textContent=`Nova Stadt · ${dominantPath()}`;renderCity('isoCity');renderSectors();renderDistricts();miniCompare();updateAlert();save()
+}
+function renderSectors(){
+ $('sectorBars').innerHTML=Object.entries(sectorMeta).map(([k,[n,ic]])=>`<div class="sector-row"><span>${ic} ${n}</span><div class="microbar"><i style="width:${s.sectors[k]}%"></i></div><b>${Math.round(s.sectors[k])}</b></div>`).join('')
+}
+function renderDistricts(){
+ const top=Object.entries(s.sectors).sort((a,b)=>b[1]-a[1]).slice(0,6);$('districtStrip').innerHTML=top.map(([k,v])=>`<span>${sectorMeta[k][1]} ${sectorMeta[k][0]} ${Math.round(v)}</span>`).join('')
+}
+function updateAlert(){
+ let t='';if(s.approval<35)t='⚠ PROTESTE VOR DEM RATHAUS';else if(s.debt>=s.debtLimit)t='🔒 SCHULDENGRENZE AKTIV';else if(s.timeDebt>=70)t='🌀 SCHWERE ZEITANOMALIEN';
+ $('cityAlert').textContent=t;$('cityAlert').classList.toggle('hidden',!t)
+}
+function showInter(label,before){
+ $('gameScreen').classList.add('hidden');$('intermission').classList.remove('hidden');$('interTitle').textContent=`Folgen von „${label}“`;renderCity('interIsoCity','normal');
+ $('interApproval').textContent=Math.round(s.approval)+'%';$('interEconomy').textContent=Math.round(s.economy);$('interBudget').textContent=Math.round(s.budget)+' Mio.';$('interTimeDebt').textContent=Math.round(s.timeDebt)+'%';
+ $('visualChange').textContent=sectorChanges(before);$('interForecast').textContent=`Wenn dein Kurs ähnlich bleibt, liegt die Zeitschuld bei Level 100 voraussichtlich bei rund ${forecastTD()} %. Stadtprofil: ${dominantPath()}.`
 }
 function next(){
- if(s.approval<25){end('Vorzeitig abgesetzt','Die politische Unterstützung ist kollabiert. Die Bevölkerung und der Rat haben deine Amtszeit beendet.');return}
- if(!electionCheck()){end('Wahl verloren',`Du hast die Bürgermeisterwahl bei Level ${s.level} verloren.`);return}
- if(s.level>=100){end('100 Level geschafft','Du hast deine vollständige Amtszeit überstanden und eine langfristige Stadtentwicklung geprägt.');return}
- s.level++;s.year++;$('intermission').classList.add('hidden');$('gameScreen').classList.remove('hidden');update();renderEvent();
- if([10,25,50,75,90].includes(s.level))openCompare()
+ if(s.approval<25){finish('Vorzeitig abgesetzt','Deine politische Unterstützung ist kollabiert.');return}
+ if(!election()){finish('Wahl verloren',`Du hast die Bürgermeisterwahl auf Level ${s.level} verloren.`);return}
+ if(s.level>=100){finish('100 Level geschafft','Du hast eine vollständige politische Ära geprägt.');return}
+ s.level++;s.year++;$('intermission').classList.add('hidden');$('gameScreen').classList.remove('hidden');update();renderEvent();if([10,25,50,75,90].includes(s.level))openCompare()
 }
-function score(){
- return Math.round(s.score+cityDevelopment()*8+s.approval*4+s.economy*5+(100-s.debt)*3+(100-s.timeDebt)*5+s.electionWins*150)
+function totalScore(){return Math.round(s.score+cityDev()*9+s.approval*4+s.economy*5+s.social*4+(100-s.debt)*3+(100-s.timeDebt)*5+s.electionWins*150)}
+function finish(title,text){
+ $('gameScreen').classList.add('hidden');$('intermission').classList.add('hidden');$('compareScreen').classList.add('hidden');$('endScreen').classList.remove('hidden');$('endTitle').textContent=title;$('endText').textContent=text;
+ const sc=totalScore(),profile=dominantPath();$('endScore').innerHTML=`<b>${profile}</b><br>Punkte: ${sc}<br>Zeitschuld: ${Math.round(s.timeDebt)}%<br>Schulden: ${Math.round(s.debt)}%<br>Zustimmung: ${Math.round(s.approval)}%<br>Level: ${s.level}`;
+ let list=JSON.parse(localStorage.getItem(RANK)||'[]');list.push({score:sc,td:Math.round(s.timeDebt),level:s.level,profile});list.sort((a,b)=>b.score-a.score||a.td-b.td);list=list.slice(0,10);localStorage.setItem(RANK,JSON.stringify(list));localStorage.removeItem(SAVE);renderRank(list)
 }
-function rankName(){
- if(s.timeDebt>=95)return'Zeitlinien-Zerstörer';if(s.timeDebt>=75)return'Paradoxon-Verursacher';if(s.timeDebt>=55)return'Zeit-Schuldner';if(score()>1800&&s.timeDebt<15)return'Chronos-Legende';if(score()>1400&&s.timeDebt<30)return'Meister der Zeit';if(score()>1000)return'Architekt der Zukunft';return'Zeitstratege'
-}
-function end(title,text){
- $('gameScreen').classList.add('hidden');$('intermission').classList.add('hidden');$('endScreen').classList.remove('hidden');$('endTitle').textContent=title;$('endText').textContent=text;
- let sc=score(),rn=rankName();$('endScore').innerHTML=`<b>${rn}</b><br>Punkte: ${sc}<br>Zeitschuld: ${Math.round(s.timeDebt)} %<br>Schulden: ${Math.round(s.debt)} %<br>Zustimmung: ${Math.round(s.approval)} %<br>Erreichtes Level: ${s.level}`;
- let list=JSON.parse(localStorage.getItem(RANK)||'[]');list.push({score:sc,timeDebt:Math.round(s.timeDebt),level:s.level,end:rn});list.sort((a,b)=>b.score-a.score||a.timeDebt-b.timeDebt);list=list.slice(0,10);localStorage.setItem(RANK,JSON.stringify(list));localStorage.removeItem(SAVE);renderRanking(list)
-}
-function renderRanking(list=JSON.parse(localStorage.getItem(RANK)||'[]')){
- $('rankingBody').innerHTML=list.map((r,i)=>`<tr><td>${i+1}</td><td>${r.score}</td><td>${r.timeDebt}%</td><td>${r.level}</td><td>${r.end}</td></tr>`).join('')||'<tr><td colspan="5">Noch keine Ergebnisse</td></tr>'
+function renderRank(list=JSON.parse(localStorage.getItem(RANK)||'[]')){
+ $('rankingBody').innerHTML=list.map((r,i)=>`<tr><td>${i+1}</td><td>${r.score}</td><td>${r.td}%</td><td>${r.level}</td><td>${r.profile}</td></tr>`).join('')||'<tr><td colspan="5">Noch keine Ergebnisse</td></tr>'
 }
 function openCompare(){
  $('gameScreen').classList.add('hidden');$('compareScreen').classList.remove('hidden');
- let me={name:'Deine Stadt',dev:cityDevelopment(),economy:Math.round(s.economy),debt:Math.round(s.debt),approval:Math.round(s.approval),timeDebt:Math.round(s.timeDebt),me:true};
- let rows=[me,...rivals].sort((a,b)=>b.dev-a.dev);$('compareBody').innerHTML=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.me?'<b>'+r.name+'</b>':r.name}</td><td>${r.dev}</td><td>${Math.round(r.economy)}</td><td>${Math.round(r.debt)}%</td><td>${Math.round(r.approval)}%</td><td>${Math.round(r.timeDebt)}%</td></tr>`).join('');
- let pos=rows.findIndex(r=>r.me)+1;$('compareVerdict').innerHTML=`<b>Gesamtrang ${pos} von ${rows.length}</b><br>${pos<=2?'Deine Stadt entwickelt sich überdurchschnittlich.':'Du liegst hinter mehreren Rivalen. Prüfe Wirtschaft, Schulden und Zeitschuld.'}<br>Prognose Zeitschuld Level 100: <b>${forecastTimeDebt()} %</b>`;
+ const me={name:'Deine Stadt',economy:s.economy,social:s.social,debt:s.debt,approval:s.approval,timeDebt:s.timeDebt,dev:cityDev(),me:true};
+ const rows=[me,...rivals].sort((a,b)=>b.dev-a.dev);$('compareBody').innerHTML=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.me?'<b>'+r.name+'</b>':r.name}</td><td>${Math.round(r.dev)}</td><td>${Math.round(r.economy)}</td><td>${Math.round(r.social)}</td><td>${Math.round(r.debt)}%</td><td>${Math.round(r.approval)}%</td><td>${Math.round(r.timeDebt)}%</td></tr>`).join('');
+ const pos=rows.findIndex(r=>r.me)+1;$('compareVerdict').innerHTML=`<b>Gesamtrang ${pos} von ${rows.length}</b><br>${pos<=2?'Deine Stadt entwickelt sich überdurchschnittlich.':'Mehrere Rivalen liegen vor dir.'}<br>Prognose Zeitschuld Level 100: <b>${forecastTD()}%</b>.`
 }
-function closeCompare(){$('compareScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden')}
 function miniCompare(){
- let all=[{name:'Du',dev:cityDevelopment()},...rivals.map(r=>({name:r.name,dev:r.dev}))].sort((a,b)=>b.dev-a.dev);$('miniCompare').innerHTML=all.slice(0,3).map((r,i)=>`<p>${i+1}. <b>${r.name}</b> · Entwicklung ${r.dev}</p>`).join('')
-}
-function update(){
- $('levelV').textContent=`${s.level} / 100`;$('yearV').textContent=s.year;$('budgetV').textContent=Math.round(s.budget)+' Mio. €';$('debtV').textContent=Math.round(s.debt)+' %';$('approvalV').textContent=Math.round(s.approval)+' %';$('timeDebtV').textContent=Math.round(s.timeDebt)+' %';
- $('popV').textContent=s.population.toLocaleString('de-DE');$('economyV').textContent=Math.round(s.economy);$('socialV').textContent=Math.round(s.social);$('researchV').textContent=Math.round(s.research);$('environmentV').textContent=Math.round(s.environment);$('phaseBadge').textContent=phase();$('cityStatusTitle').textContent=cityDevelopment()>70?'Wachsende Zukunftsstadt':cityDevelopment()>55?'Stabile Stadtentwicklung':'Stadt unter Druck';
- $('debtLimitText').textContent=`${Math.round(s.debt)} / ${s.debtLimit} %`;$('debtBar').style.width=Math.min(100,s.debt/s.debtLimit*100)+'%';$('incomeV').textContent=Math.round(s.income)+' Mio.';$('mandatoryV').textContent=Math.round(s.mandatory)+' Mio.';$('creditRoomV').textContent=Math.round(debtRoom())+' %-Punkte';$('brakeWarning').classList.toggle('hidden',s.debt<s.debtLimit);
- $('approvalText').textContent=Math.round(s.approval)+' %';$('approvalBar').style.width=s.approval+'%';$('electionForecast').textContent=s.approval>=60?'Wiederwahl derzeit wahrscheinlich.':s.approval>=42?'Wahl ist offen.':'⚠ Amtsverlust bei nächster Wahl wahrscheinlich.';
- let f=forecastTimeDebt();$('forecastDebt').textContent=f+' %';$('forecastText').textContent=f<30?'Zeitlinie voraussichtlich stabil.':f<60?'Erhöhtes Risiko – Kurs beobachten.':f<85?'Hohe Gefahr eines Zeitkonflikts.':'Kollaps der Zeitlinie wahrscheinlich.';
- buildCity('buildings');updateCityFx();miniCompare();save()
+ const all=[{name:'Du',dev:cityDev()},...rivals.map(r=>({name:r.name,dev:r.dev}))].sort((a,b)=>b.dev-a.dev);$('miniCompare').innerHTML=all.slice(0,3).map((r,i)=>`<p>${i+1}. <b>${r.name}</b> · ${Math.round(r.dev)}</p>`).join('')
 }
 function save(){localStorage.setItem(SAVE,JSON.stringify(s));$('continueBtn').classList.remove('hidden')}
-function start(load=false){
- if(!load)s=base();$('startScreen').classList.add('hidden');$('endScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');update();renderEvent()
-}
-$('newBtn').onclick=()=>start(false);$('continueBtn').onclick=()=>{try{s={...base(),...JSON.parse(localStorage.getItem(SAVE))};start(true)}catch{start(false)}};$('nextBtn').onclick=next;$('compareBtn').onclick=openCompare;$('closeCompare').onclick=closeCompare;$('againBtn').onclick=()=>start(false);
-$('rankingBtn').onclick=()=>{renderRanking();$('startScreen').classList.add('hidden');$('gameScreen').classList.add('hidden');$('endScreen').classList.remove('hidden');$('endTitle').textContent='Lokale Rangliste';$('endText').textContent='Deine besten Ergebnisse auf diesem Gerät.';$('endScore').innerHTML='Sortiert nach Punkten, bei Gleichstand nach niedriger Zeitschuld.'};
-const gd=$('guideDialog');$('guideBtn').onclick=()=>gd.showModal();$('guideClose').onclick=()=>gd.close();$('deTab').onclick=()=>{$('guideDE').classList.remove('hidden');$('guideEN').classList.add('hidden')};$('enTab').onclick=()=>{$('guideDE').classList.add('hidden');$('guideEN').classList.remove('hidden')};
-if(localStorage.getItem(SAVE))$('continueBtn').classList.remove('hidden');renderRanking();buildCity('buildings');if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+function start(load=false){if(!load)s=fresh();$('startScreen').classList.add('hidden');$('endScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden');update();renderEvent()}
+$('newBtn').addEventListener('click',()=>start(false));$('continueBtn').addEventListener('click',()=>{try{s={...fresh(),...JSON.parse(localStorage.getItem(SAVE))};start(true)}catch{start(false)}});
+$('nextBtn').addEventListener('click',next);$('compareBtn').addEventListener('click',openCompare);$('closeCompare').addEventListener('click',()=>{$('compareScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden')});$('againBtn').addEventListener('click',()=>start(false));
+document.querySelectorAll('.viewBtn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.viewBtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');s.view=b.dataset.view;renderCity('isoCity',s.view);save()}));
+$('rankingBtn').addEventListener('click',()=>{renderRank();$('startScreen').classList.add('hidden');$('gameScreen').classList.add('hidden');$('endScreen').classList.remove('hidden');$('endTitle').textContent='Lokale Rangliste';$('endText').textContent='Sortiert nach Punkten, bei Gleichstand nach niedriger Zeitschuld.';$('endScore').innerHTML=''});
+const gd=$('guideDialog');$('guideBtn').addEventListener('click',()=>gd.showModal());$('guideClose').addEventListener('click',()=>gd.close());$('deTab').addEventListener('click',()=>{$('guideDE').classList.remove('hidden');$('guideEN').classList.add('hidden')});$('enTab').addEventListener('click',()=>{$('guideDE').classList.add('hidden');$('guideEN').classList.remove('hidden')});
+if(localStorage.getItem(SAVE))$('continueBtn').classList.remove('hidden');renderRank();if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
