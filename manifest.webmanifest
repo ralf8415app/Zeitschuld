@@ -1,9 +1,9 @@
 {
-  "name": "ZEITSCHULD V4 – 2,5D Stadt",
+  "name": "ZEITSCHULD V6 – Metropole",
   "short_name": "ZEITSCHULD",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#050a12",
   "theme_color": "#08111f",
-  "description": "2,5D Bürgermeister-, Stadtbau-, Wirtschafts- und Zeitstrategiespiel."
+  "description": "2,5D-Metropole mit Stadtvierteln, ÖPNV, Hafen, Stadion und Tag/Nacht."
 }

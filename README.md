@@ -1,4 +1,4 @@
-# ZEITSCHULD V4 – 2,5D GitHub-Testversion
+# ZEITSCHULD V6 – 2,5D GitHub-Testversion
 
 ## Wesentliche Änderungen gegenüber V3
 - echte isometrische 2,5D-Stadtansicht aus CSS/HTML-Bauteilen
@@ -19,3 +19,26 @@ Settings → Pages → Deploy from a branch → main → /(root).
 
 ## Copyright
 © 2026 Ralf Peter Jung. Alle Rechte vorbehalten.
+
+## V6 – echte Stadtobjekte
+- Einfamilienhäuser, moderne Häuser und Wohnblöcke
+- Läden / Geschäftsbereiche
+- Kirche mit Kirchturm
+- Rathaus
+- Schule
+- Krankenhaus
+- Fabriken mit Schornstein
+- Kraftwerk
+- Forschungs- und Chronolabor
+- Bahnhof
+- Parks und Bäume
+- Straßen, Kreuzungen, Fluss und Brücken
+- animierte Autos und Fußgänger
+
+
+## Neu in V6 – Metropole
+- 9×9 Stadtfläche mit sichtbaren Vierteln
+- Villenviertel, Wohnquartiere, City, Klinikviertel, Grüngürtel und Industriehafen
+- Feuerwehr, Polizei, Einkaufszentrum, Stadion, Friedhof und Hafen
+- Bus, Straßenbahn, Bahnhof und Straßenlaternen
+- Tag-/Nachtwechsel

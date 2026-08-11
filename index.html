@@ -60,11 +60,13 @@
           <button class="viewBtn active" data-view="normal">Stadt</button>
           <button class="viewBtn" data-view="economy">Wirtschaft</button>
           <button class="viewBtn" data-view="social">Soziales</button>
-          <button class="viewBtn" data-view="time">Zeitschuld</button>
+          <button class="viewBtn" data-view="time">Zeitschuld</button><button id="dayNightBtn">🌙 Nacht</button>
         </div>
       </div>
       <div id="cityViewport" class="city-viewport">
-        <div id="isoCity" class="iso-city" aria-label="Isometrische Stadtansicht"></div>
+        <div class="city-horizon"><div class="cloud cloud-a"></div><div class="cloud cloud-b"></div></div>
+<div id="isoCity" class="iso-city" aria-label="Isometrische Stadtansicht"></div>
+<div class="city-legend"><span>🏠 Wohnen</span><span>🏪 Läden</span><span>⛪ Kirche</span><span>🏛️ Rathaus</span><span>🏥 Klinik</span><span>🏫 Schule</span><span>🏭 Industrie</span><span>🌳 Park</span></div>
         <div id="cityAlert" class="city-alert hidden"></div>
       </div>
       <div class="district-strip" id="districtStrip"></div>
@@ -128,7 +130,7 @@
   <div class="kicker">STADTBILD NACH DEINER ENTSCHEIDUNG</div>
   <h2 id="interTitle"></h2>
   <div id="interCityViewport" class="city-viewport snapshot">
-    <div id="interIsoCity" class="iso-city"></div>
+    <div class="city-horizon"><div class="cloud cloud-a"></div><div class="cloud cloud-b"></div></div><div id="interIsoCity" class="iso-city"></div>
   </div>
   <div class="result-grid">
     <div><span>Zustimmung</span><b id="interApproval"></b></div>
