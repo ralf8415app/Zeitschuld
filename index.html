@@ -40,6 +40,8 @@
 
 <main id="gameScreen" class="hidden">
 <section class="hud">
+  <div class="metric clock-metric"><span>Spielzeit</span><b id="clockV">06:00</b><small id="dayV">Tag 1</small></div>
+  <div class="metric weather-metric"><span>Wetter</span><b id="weatherV">☀️ Klar</b><small id="tempV">18 °C</small></div>
   <div class="metric"><span>Level</span><b id="levelV"></b></div>
   <div class="metric"><span>Budget</span><b id="budgetV"></b></div>
   <div class="metric"><span>Schulden</span><b id="debtV"></b></div>
@@ -60,16 +62,22 @@
           <button class="viewBtn active" data-view="normal">Stadt</button>
           <button class="viewBtn" data-view="economy">Wirtschaft</button>
           <button class="viewBtn" data-view="social">Soziales</button>
-          <button class="viewBtn" data-view="time">Zeitschuld</button><button id="dayNightBtn">🌙 Nacht</button>
+          <button class="viewBtn" data-view="time">Zeitschuld</button><button id="dayNightBtn">🕒 Auto-Zeit</button><select id="timeSpeed" aria-label="Geschwindigkeit der Spielzeit"><option value="0">Pause</option><option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option></select>
         </div>
       </div>
       <div id="cityViewport" class="city-viewport">
         <div class="city-horizon"><div class="cloud cloud-a"></div><div class="cloud cloud-b"></div></div>
-<div id="isoCity" class="iso-city" aria-label="Isometrische Stadtansicht"></div>
+<div id="weatherLayer" class="weather-layer"></div><div class="sun-or-moon"></div><div id="isoCity" class="iso-city" aria-label="Isometrische Stadtansicht"></div>
 <div class="city-legend"><span>🏠 Wohnen</span><span>🏪 Läden</span><span>⛪ Kirche</span><span>🏛️ Rathaus</span><span>🏥 Klinik</span><span>🏫 Schule</span><span>🏭 Industrie</span><span>🌳 Park</span></div>
         <div id="cityAlert" class="city-alert hidden"></div>
       </div>
       <div class="district-strip" id="districtStrip"></div>
+      <div id="rebuildPanel" class="rebuild-panel hidden">
+        <div class="kicker">KATASTROPHENFOLGEN</div>
+        <h3 id="rebuildTitle">Wiederaufbau erforderlich</h3>
+        <p id="rebuildText"></p>
+        <div id="rebuildChoices" class="rebuild-choices"></div>
+      </div>
     </section>
 
     <section class="card decision-card">

@@ -1,4 +1,4 @@
-# ZEITSCHULD V6 – 2,5D GitHub-Testversion
+# ZEITSCHULD V8 – 2,5D GitHub-Testversion
 
 ## Wesentliche Änderungen gegenüber V3
 - echte isometrische 2,5D-Stadtansicht aus CSS/HTML-Bauteilen
@@ -20,7 +20,7 @@ Settings → Pages → Deploy from a branch → main → /(root).
 ## Copyright
 © 2026 Ralf Peter Jung. Alle Rechte vorbehalten.
 
-## V6 – echte Stadtobjekte
+## V8 – echte Stadtobjekte
 - Einfamilienhäuser, moderne Häuser und Wohnblöcke
 - Läden / Geschäftsbereiche
 - Kirche mit Kirchturm
@@ -36,9 +36,27 @@ Settings → Pages → Deploy from a branch → main → /(root).
 - animierte Autos und Fußgänger
 
 
-## Neu in V6 – Metropole
+## Neu in V8 – Metropole
 - 9×9 Stadtfläche mit sichtbaren Vierteln
 - Villenviertel, Wohnquartiere, City, Klinikviertel, Grüngürtel und Industriehafen
 - Feuerwehr, Polizei, Einkaufszentrum, Stadion, Friedhof und Hafen
 - Bus, Straßenbahn, Bahnhof und Straßenlaternen
 - Tag-/Nachtwechsel
+
+## Neu in V8
+- laufende Spieluhr
+- automatischer Morgen-/Tag-/Abend-/Nachtwechsel
+- Pause, 1×, 3× und 8× Zeitgeschwindigkeit
+- Regen, Schnee, Hitze, Kälte und Sturm
+- seltene Hochwasser-, Großbrand- und Erdbebenereignisse
+- Wetter beeinflusst Energie, Verkehr, Wirtschaft und Haushalt
+- Katastrophen verursachen Wiederaufbaukosten und politische Folgen
+
+## Neu in V8
+- deutlich plastischere Pseudo-3D-Grafik mit stärkerer Perspektive und Schatten
+- verbesserte Fenster, Fassaden, Dächer und Gebäudetiefe
+- sichtbare beschädigte Stadtteile nach Katastrophen
+- Baukräne während des Wiederaufbaus
+- mehrstufiges Wiederaufbausystem nach Hochwasser, Großbrand und Erdbeben
+- vier Wiederaufbaustrategien: Notkredit, Steuererhöhung, Hilfsfonds oder resilienter Neubau
+- Wiederaufbau verändert Schulden, Zustimmung, Umwelt, Wohnen, Verkehr und Energie

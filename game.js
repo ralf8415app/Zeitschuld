@@ -5,7 +5,7 @@ const sectorMeta={
  security:['Sicherheit','🚓'],integration:['Integration','🤝'],environment:['Umwelt','🌳'],culture:['Kultur','🎭'],
  research:['Forschung','🔬'],time:['Zeittech','🌀']
 };
-const fresh=()=>({level:1,year:2040,budget:900,debt:24,debtLimit:80,approval:62,timeDebt:0,economy:52,social:58,population:115000,night:false,
+const fresh=()=>({level:1,year:2040,budget:900,debt:24,debtLimit:80,approval:62,timeDebt:0,economy:52,social:58,population:115000,night:false,gameMinutes:360,gameDay:1,timeSpeed:3,autoTime:true,weather:'clear',temperature:18,disasterCooldown:0,damage:0,rebuildStage:0,rebuildType:'',
  income:640,mandatory:510,sectors:{housing:38,commerce:40,industry:42,education:35,health:37,energy:45,transport:36,digital:25,security:40,integration:30,environment:48,culture:32,research:24,time:0},
  flags:{},seen:[],history:[],lastTD:[0],score:0,electionWins:0,view:'normal'});
 let s=fresh();
@@ -241,11 +241,85 @@ function renderCity(targetId,view=s.view){
      if(kind==='park')tile.classList.add('park');tile.innerHTML=objectHTML(kind);tile.dataset.kind=kind;
    }
    if((rr||rc)&&(x+y)%3===0){const l=document.createElement('div');l.className='streetlight';l.style.left='16px';l.style.top='18px';tile.appendChild(l)}
-   root.appendChild(tile)
+   if(s.damage>0 && !rr && !rc && !river && ((x*7+y*11+s.level)%100)<s.damage*.32)tile.classList.add('damage-tile');root.appendChild(tile)
  }
  [['Altstadt',220,220],['Wohnviertel',40,70],['City',320,110],['Klinikviertel',540,95],['Grüngürtel',40,630],['Industriehafen',610,650]].forEach(([txt,l,t])=>{const d=document.createElement('div');d.className='district-label';d.textContent=txt;d.style.left=l+'px';d.style.top=t+'px';root.appendChild(d)});
- if(s.timeDebt>=35){const g=document.createElement('div');g.className='time-glitch';root.appendChild(g)}
+ if(s.damage>15){for(let i=0;i<3;i++){const c=document.createElement('div');c.className='crane-build';c.style.left=(180+i*170)+'px';c.style.top=(180+i*120)+'px';root.appendChild(c)}}if(s.timeDebt>=35){const g=document.createElement('div');g.className='time-glitch';root.appendChild(g)}
  if(targetId==='isoCity'){['',' blue',' yellow'].forEach(c=>{const el=document.createElement('div');el.className='car'+c;root.appendChild(el)});['',' p2',' p3'].forEach(c=>{const el=document.createElement('div');el.className='person'+c;root.appendChild(el)});if(s.sectors.transport>35){const b=document.createElement('div');b.className='bus';root.appendChild(b)}if(s.sectors.transport>50){const t=document.createElement('div');t.className='tram';root.appendChild(t)}}
+}
+
+function timeLabel(){const h=Math.floor(s.gameMinutes/60)%24,m=s.gameMinutes%60;return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`}
+function dayPhase(){const h=Math.floor(s.gameMinutes/60)%24;if(h>=5&&h<8)return'dawn';if(h>=8&&h<18)return'day';if(h>=18&&h<21)return'dusk';return'night'}
+function weatherLabel(){return({clear:'☀️ Klar',rain:'🌧️ Regen',snow:'❄️ Schnee',heat:'🔥 Hitze',cold:'🥶 Kälte',storm:'⛈️ Sturm',flood:'🌊 Hochwasser',wildfire:'🔥 Großbrand',quake:'🌍 Erdbeben'})[s.weather]||s.weather}
+function rollWeather(){
+ const month=Math.floor(((s.gameDay-1)%360)/30),winter=month<=1||month>=10,summer=month>=5&&month<=7,r=Math.random();
+ let w='clear',temp=18;
+ if(winter){if(r<.22){w='snow';temp=-3+Math.round(Math.random()*5)}else if(r<.36){w='cold';temp=-8+Math.round(Math.random()*6)}else if(r<.48){w='rain';temp=3+Math.round(Math.random()*5)}else{temp=4+Math.round(Math.random()*6)}}
+ else if(summer){if(r<.18){w='heat';temp=32+Math.round(Math.random()*8)}else if(r<.32){w='storm';temp=25+Math.round(Math.random()*6)}else if(r<.48){w='rain';temp=18+Math.round(Math.random()*6)}else{temp=22+Math.round(Math.random()*7)}}
+ else{if(r<.24){w='rain';temp=10+Math.round(Math.random()*8)}else if(r<.34){w='storm';temp=12+Math.round(Math.random()*7)}else{temp=13+Math.round(Math.random()*9)}}
+ s.weather=w;s.temperature=temp;
+ if(s.disasterCooldown>0)s.disasterCooldown--;else if(Math.random()<.04)triggerDisaster();
+ applyWeatherEconomy()
+}
+function applyWeatherEconomy(){
+ if(s.weather==='heat'){s.economy-=1;s.sectors.energy-=1}
+ if(s.weather==='cold'){s.budget-=8;s.sectors.energy-=1}
+ if(s.weather==='storm'){s.budget-=12;s.sectors.transport-=1}
+ if(s.weather==='snow'){s.budget-=6;s.sectors.transport-=1}
+ if(s.weather==='rain'&&s.sectors.environment<35)s.budget-=4;
+ normalize()
+}
+function triggerDisaster(){
+ const d=['flood','wildfire','quake'][Math.floor(Math.random()*3)];s.weather=d;s.disasterCooldown=10;
+ if(d==='flood'){s.budget-=120;s.debt+=4;s.approval-=4;s.sectors.transport-=7;s.sectors.housing-=5;s.sectors.environment-=3;s.flags.rebuild='Hochwasser';s.rebuildType='Hochwasser';s.damage=65;s.rebuildStage=1}
+ else if(d==='wildfire'){s.budget-=95;s.approval-=3;s.sectors.environment-=8;s.sectors.health-=3;s.flags.rebuild='Großbrand';s.rebuildType='Großbrand';s.damage=50;s.rebuildStage=1}
+ else{s.budget-=160;s.debt+=6;s.approval-=5;s.sectors.housing-=7;s.sectors.transport-=8;s.sectors.health-=4;s.flags.rebuild='Erdbeben';s.rebuildType='Erdbeben';s.damage=80;s.rebuildStage=1}
+ normalize()
+}
+
+function rebuildOptions(){
+ if(!s.flags.rebuild)return[];
+ return [
+  ['Sofortiger Notkredit','+220 Mio. Budget, aber deutlich mehr Schulden',{budget:220,debt:12,approval:3,damage:-30,sectors:{housing:4,transport:4}}],
+  ['Steuern vorübergehend erhöhen','Haushalt stabilisieren, aber Zustimmung sinkt',{budget:140,approval:-8,damage:-20,sectors:{commerce:-2}}],
+  ['Hilfsfonds beantragen','Weniger Schulden, aber langsamer Wiederaufbau',{budget:100,approval:2,damage:-18,sectors:{social:2}}],
+  ['Resilient neu aufbauen','Teuer, aber langfristig robuster',{budget:-120,debt:5,approval:6,damage:-40,sectors:{housing:5,transport:5,environment:7,energy:4}}]
+ ];
+}
+function applyRebuildChoice(label,e){
+ s.budget+=e.budget||0;s.debt+=e.debt||0;s.approval+=e.approval||0;s.damage=clamp(s.damage+(e.damage||0),0,100);
+ if(e.sectors)for(const[k,v]of Object.entries(e.sectors))s.sectors[k]=clamp((s.sectors[k]||0)+v,0,100);
+ if(s.damage<=15){
+   s.flags.rebuild='';s.rebuildType='';s.rebuildStage=0;s.damage=0;s.approval+=4;
+ }else s.rebuildStage++;
+ normalize();renderRebuildPanel();renderCity('isoCity');update();save()
+}
+function renderRebuildPanel(){
+ const panel=$('rebuildPanel');
+ if(!s.flags.rebuild){panel.classList.add('hidden');return}
+ panel.classList.remove('hidden');
+ $('rebuildTitle').textContent=`${s.rebuildType}: Wiederaufbau Phase ${s.rebuildStage}`;
+ $('rebuildText').textContent=`Schadensgrad: ${Math.round(s.damage)} %. Der Wiederaufbau belastet Haushalt und Wirtschaft. Je nach Strategie entstehen andere langfristige Folgen.`;
+ $('rebuildChoices').innerHTML='';
+ rebuildOptions().forEach(([label,text,e])=>{
+   const b=document.createElement('button');b.className='rebuild-choice';
+   b.innerHTML=`<strong>${label}</strong><small>${text}</small>`;
+   b.addEventListener('click',()=>applyRebuildChoice(label,e));
+   $('rebuildChoices').appendChild(b)
+ })
+}
+function renderWeather(){
+ $('clockV').textContent=timeLabel();$('dayV').textContent=`Tag ${s.gameDay}`;$('weatherV').textContent=weatherLabel();$('tempV').textContent=`${s.temperature} °C`;
+ const vp=$('cityViewport');vp.classList.remove('dawn','day','dusk','night');vp.classList.add(dayPhase());
+ const layer=$('weatherLayer');layer.className='weather-layer';
+ const cls={rain:'rain',snow:'snow',heat:'heat',cold:'cold',storm:'storm',flood:'disaster rain',wildfire:'disaster heat',quake:'disaster'}[s.weather];
+ if(cls)cls.split(' ').forEach(c=>layer.classList.add(c))
+}
+function tickClock(){
+ if(!s.autoTime||s.timeSpeed===0)return;
+ s.gameMinutes+=s.timeSpeed;
+ if(s.gameMinutes>=1440){s.gameMinutes-=1440;s.gameDay++;rollWeather();save()}
+ renderWeather()
 }
 
 function update(){
@@ -254,7 +328,7 @@ function update(){
  $('incomeV').textContent=Math.round(s.income)+' Mio.';$('mandatoryV').textContent=Math.round(s.mandatory)+' Mio.';$('investV').textContent=Math.max(0,Math.round(s.budget))+' Mio.';
  $('approvalText').textContent=Math.round(s.approval)+'%';$('approvalBar').style.width=s.approval+'%';$('electionText').textContent=s.approval>=60?'Wiederwahl derzeit wahrscheinlich.':s.approval>=42?'Wahl bleibt offen.':'⚠ Amtsverlust wahrscheinlich.';
  const f=forecastTD();$('forecastDebt').textContent=f+'%';$('forecastText').textContent=f<30?'Stabile Zeitlinie erwartet.':f<60?'Erhöhtes Risiko.':f<85?'Hohe Zeitkonflikt-Gefahr.':'Kollaps wahrscheinlich.';
- $('cityTitle').textContent=`Nova Stadt · ${dominantPath()}`;renderCity('isoCity');$('cityViewport').classList.toggle('night',!!s.night);renderSectors();renderDistricts();miniCompare();updateAlert();save()
+ $('cityTitle').textContent=`Nova Stadt · ${dominantPath()}`;renderCity('isoCity');renderWeather();renderSectors();renderDistricts();miniCompare();updateAlert();renderRebuildPanel();save()
 }
 function renderSectors(){
  $('sectorBars').innerHTML=Object.entries(sectorMeta).map(([k,[n,ic]])=>`<div class="sector-row"><span>${ic} ${n}</span><div class="microbar"><i style="width:${s.sectors[k]}%"></i></div><b>${Math.round(s.sectors[k])}</b></div>`).join('')
@@ -300,7 +374,9 @@ function start(load=false){if(!load)s=fresh();$('startScreen').classList.add('hi
 $('newBtn').addEventListener('click',()=>start(false));$('continueBtn').addEventListener('click',()=>{try{s={...fresh(),...JSON.parse(localStorage.getItem(SAVE))};start(true)}catch{start(false)}});
 $('nextBtn').addEventListener('click',next);$('compareBtn').addEventListener('click',openCompare);$('closeCompare').addEventListener('click',()=>{$('compareScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden')});$('againBtn').addEventListener('click',()=>start(false));
 document.querySelectorAll('.viewBtn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.viewBtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');s.view=b.dataset.view;renderCity('isoCity',s.view);save()}));
-$('dayNightBtn').addEventListener('click',()=>{s.night=!s.night;$('dayNightBtn').textContent=s.night?'☀️ Tag':'🌙 Nacht';$('cityViewport').classList.toggle('night',s.night);save()});
+$('dayNightBtn').addEventListener('click',()=>{s.autoTime=!s.autoTime;$('dayNightBtn').textContent=s.autoTime?'🕒 Auto-Zeit':'⏸ Manuelle Zeit';save()});
+$('timeSpeed').addEventListener('change',e=>{s.timeSpeed=Number(e.target.value);save()});
+setInterval(tickClock,1000);
 $('rankingBtn').addEventListener('click',()=>{renderRank();$('startScreen').classList.add('hidden');$('gameScreen').classList.add('hidden');$('endScreen').classList.remove('hidden');$('endTitle').textContent='Lokale Rangliste';$('endText').textContent='Sortiert nach Punkten, bei Gleichstand nach niedriger Zeitschuld.';$('endScore').innerHTML=''});
 const gd=$('guideDialog');$('guideBtn').addEventListener('click',()=>gd.showModal());$('guideClose').addEventListener('click',()=>gd.close());$('deTab').addEventListener('click',()=>{$('guideDE').classList.remove('hidden');$('guideEN').classList.add('hidden')});$('enTab').addEventListener('click',()=>{$('guideDE').classList.add('hidden');$('guideEN').classList.remove('hidden')});
-if(localStorage.getItem(SAVE))$('continueBtn').classList.remove('hidden');renderRank();if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+if(localStorage.getItem(SAVE))$('continueBtn').classList.remove('hidden');renderRank();setTimeout(()=>{if($('timeSpeed'))$('timeSpeed').value=String(s.timeSpeed||3);renderWeather()},0);if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
