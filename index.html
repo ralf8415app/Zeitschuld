@@ -86,11 +86,30 @@
           <div id="eventKicker" class="kicker"></div>
           <h2 id="eventTitle"></h2>
         </div>
-        <span id="pathBadge" class="badge"></span>
+        <div class="decision-tools">
+  <span id="pathBadge" class="badge"></span>
+  <label class="district-select">Stadtteil
+    <select id="districtSelect">
+      <option value="Altstadt">Altstadt</option>
+      <option value="Wohnviertel">Wohnviertel</option>
+      <option value="City">City</option>
+      <option value="Klinikviertel">Klinikviertel</option>
+      <option value="Grüngürtel">Grüngürtel</option>
+      <option value="Industriehafen">Industriehafen</option>
+    </select>
+  </label>
+</div>
       </div>
       <p id="eventText"></p>
       <div id="lawBox" class="law-box hidden"></div>
       <div id="choices" class="choices"></div>
+<div id="multiTaskBar" class="multi-task-bar">
+  <div>
+    <b>Bis zu 2 Maßnahmen gleichzeitig</b>
+    <span id="taskCount">0 / 2 ausgewählt</span>
+  </div>
+  <button id="applyTasksBtn" class="primary" disabled>Ausgewählte Maßnahmen umsetzen</button>
+</div>
     </section>
   </div>
 

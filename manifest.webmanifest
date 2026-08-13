@@ -1,9 +1,9 @@
 {
-  "name": "ZEITSCHULD V8 – Pseudo-3D Metropole",
+  "name": "ZEITSCHULD V9 – Stadtteile & 3D",
   "short_name": "ZEITSCHULD",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#050a12",
   "theme_color": "#08111f",
-  "description": "Lebende Pseudo-3D-Stadt mit Wetter, Katastrophen und mehrstufigem Wiederaufbau."
+  "description": "Pseudo-3D-Stadt mit getrennten Stadtteilen und bis zu zwei parallelen Maßnahmen."
 }

@@ -5,7 +5,7 @@ const sectorMeta={
  security:['Sicherheit','🚓'],integration:['Integration','🤝'],environment:['Umwelt','🌳'],culture:['Kultur','🎭'],
  research:['Forschung','🔬'],time:['Zeittech','🌀']
 };
-const fresh=()=>({level:1,year:2040,budget:900,debt:24,debtLimit:80,approval:62,timeDebt:0,economy:52,social:58,population:115000,night:false,gameMinutes:360,gameDay:1,timeSpeed:3,autoTime:true,weather:'clear',temperature:18,disasterCooldown:0,damage:0,rebuildStage:0,rebuildType:'',
+const fresh=()=>({level:1,year:2040,budget:900,debt:24,debtLimit:80,approval:62,timeDebt:0,economy:52,social:58,population:115000,night:false,gameMinutes:360,gameDay:1,timeSpeed:3,autoTime:true,weather:'clear',temperature:18,disasterCooldown:0,damage:0,rebuildStage:0,rebuildType:'',selectedTasks:[],districtDevelopment:{Altstadt:50,Wohnviertel:50,City:50,Klinikviertel:50,Grüngürtel:50,Industriehafen:50},
  income:640,mandatory:510,sectors:{housing:38,commerce:40,industry:42,education:35,health:37,energy:45,transport:36,digital:25,security:40,integration:30,environment:48,culture:32,research:24,time:0},
  flags:{},seen:[],history:[],lastTD:[0],score:0,electionWins:0,view:'normal'});
 let s=fresh();
@@ -147,16 +147,56 @@ function renderEvent(){
  const ev=selectEvent();s.currentEvent=ev.id;
  $('eventKicker').textContent=`LEVEL ${s.level} · ${phaseName().toUpperCase()}`;$('eventTitle').textContent=ev.title;$('eventText').textContent=ev.text;$('pathBadge').textContent=dominantPath();
  const law=laws[s.level%laws.length];$('lawBox').classList.toggle('hidden',s.level<5);$('lawBox').innerHTML=`⚖️ <b>${law[0]}</b><br>${law[1]}`;
- $('choices').innerHTML='';
+ s.selectedTasks=[];updateTaskBar();$('choices').innerHTML='';
  ev.choices.forEach(([label,e],i)=>{
    const credit=(e.debt||0)>0;const locked=s.debt>=s.debtLimit&&credit&&!label.toLowerCase().includes('tilg')&&!label.toLowerCase().includes('spar');
    const b=document.createElement('button');b.className='choice'+(locked?' locked':'');
    const sector=e.sectors?Object.keys(e.sectors).sort((a,b)=>Math.abs(e.sectors[b])-Math.abs(e.sectors[a]))[0]:ev.sector;
-   b.innerHTML=`<strong>${label}</strong><small>${locked?'🔒 Schuldengrenze blockiert diese Finanzierungsform.':preview(e)}</small><div class="path">Pfad: ${sectorMeta[sector][1]} ${sectorMeta[sector][0]}</div>`;
-   if(!locked)b.addEventListener('click',()=>choose(label,e,ev));
+   const target=$('districtSelect')?$('districtSelect').value:'Altstadt';
+   b.innerHTML=`<strong>${label}</strong><small>${locked?'🔒 Schuldengrenze blockiert diese Finanzierungsform.':preview(e)}</small><div class="path">Pfad: ${sectorMeta[sector][1]} ${sectorMeta[sector][0]}</div><span class="district-target">Ziel: ${target}</span>`;
+   if(!locked)b.addEventListener('click',()=>toggleTask(label,e,ev,b));
    $('choices').appendChild(b)
  })
 }
+function toggleTask(label,e,ev,button){
+ const district=$('districtSelect').value;
+ const existing=s.selectedTasks.findIndex(t=>t.label===label);
+ if(existing>=0){
+   s.selectedTasks.splice(existing,1);button.classList.remove('selected')
+ }else{
+   if(s.selectedTasks.length>=2)return;
+   s.selectedTasks.push({label,e,evId:ev.id,district});button.classList.add('selected')
+ }
+ updateTaskBar()
+}
+function updateTaskBar(){
+ $('taskCount').textContent=`${s.selectedTasks.length} / 2 ausgewählt`;
+ $('applyTasksBtn').disabled=s.selectedTasks.length===0
+}
+function applySelectedTasks(){
+ if(!s.selectedTasks.length)return;
+ const before=JSON.parse(JSON.stringify(s.sectors));
+ const labels=[];
+ const ev=selectEvent();
+ s.selectedTasks.forEach(t=>{
+   applyEffect(t.e);labels.push(`${t.label} (${t.district})`);
+   const delta=Math.max(3,Math.round(Object.values(t.e.sectors||{}).filter(v=>v>0).reduce((a,b)=>a+b,0)/3)||4);
+   s.districtDevelopment[t.district]=clamp((s.districtDevelopment[t.district]||50)+delta,0,100)
+ });
+ yearly();
+ if(s.currentEvent)s.seen.push(s.currentEvent);
+ if(s.seen.length>30)s.seen.shift();
+ s.history.push({level:s.level,label:labels.join(' + '),districts:s.selectedTasks.map(t=>t.district)});
+ s.lastTD.push(s.timeDebt);if(s.lastTD.length>12)s.lastTD.shift();
+ s.score+=Math.max(5,cityDev()-45)+s.selectedTasks.length*10;
+ advanceRivals();
+ const combined=labels.join(' + ');
+ s.selectedTasks=[];
+ updateTaskBar();
+ save();
+ showInter(combined,before)
+}
+
 function yearly(){
  const productive=(s.sectors.commerce+s.sectors.industry+s.sectors.digital+s.sectors.research)/4;
  const socialNeeds=(s.population-115000)/3000;
@@ -227,7 +267,9 @@ function renderCity(targetId,view=s.view){
  if(s.sectors.time>8)special['0,7']='timelab';
  if(s.sectors.transport>40)special['4,0']='station';
  if(s.sectors.integration>48)special['3,8']='socialblock';
- const houseMode=s.sectors.housing>70?'apartment':s.sectors.housing>52?'house_modern':'house_small';
+ const selectedDistrict=$('districtSelect')?$('districtSelect').value:'Altstadt';
+ const districtBoost=s.districtDevelopment[selectedDistrict]||50;
+ const houseMode=(s.sectors.housing+districtBoost*.15)>75?'apartment':(s.sectors.housing+districtBoost*.1)>55?'house_modern':'house_small';
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
    const tile=document.createElement('div');tile.className='iso-tile grass';tile.style.left=(x*size)+'px';tile.style.top=(y*size)+'px';
    const key=`${x},${y}`,river=x===riverX,rr=roadRows.includes(y),rc=roadCols.includes(x);
@@ -245,52 +287,18 @@ function renderCity(targetId,view=s.view){
  }
  [['Altstadt',220,220],['Wohnviertel',40,70],['City',320,110],['Klinikviertel',540,95],['Grüngürtel',40,630],['Industriehafen',610,650]].forEach(([txt,l,t])=>{const d=document.createElement('div');d.className='district-label';d.textContent=txt;d.style.left=l+'px';d.style.top=t+'px';root.appendChild(d)});
  if(s.damage>15){for(let i=0;i<3;i++){const c=document.createElement('div');c.className='crane-build';c.style.left=(180+i*170)+'px';c.style.top=(180+i*120)+'px';root.appendChild(c)}}if(s.timeDebt>=35){const g=document.createElement('div');g.className='time-glitch';root.appendChild(g)}
- if(targetId==='isoCity'){['',' blue',' yellow'].forEach(c=>{const el=document.createElement('div');el.className='car'+c;root.appendChild(el)});['',' p2',' p3'].forEach(c=>{const el=document.createElement('div');el.className='person'+c;root.appendChild(el)});if(s.sectors.transport>35){const b=document.createElement('div');b.className='bus';root.appendChild(b)}if(s.sectors.transport>50){const t=document.createElement('div');t.className='tram';root.appendChild(t)}}
-}
-
-function timeLabel(){const h=Math.floor(s.gameMinutes/60)%24,m=s.gameMinutes%60;return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`}
-function dayPhase(){const h=Math.floor(s.gameMinutes/60)%24;if(h>=5&&h<8)return'dawn';if(h>=8&&h<18)return'day';if(h>=18&&h<21)return'dusk';return'night'}
-function weatherLabel(){return({clear:'☀️ Klar',rain:'🌧️ Regen',snow:'❄️ Schnee',heat:'🔥 Hitze',cold:'🥶 Kälte',storm:'⛈️ Sturm',flood:'🌊 Hochwasser',wildfire:'🔥 Großbrand',quake:'🌍 Erdbeben'})[s.weather]||s.weather}
-function rollWeather(){
- const month=Math.floor(((s.gameDay-1)%360)/30),winter=month<=1||month>=10,summer=month>=5&&month<=7,r=Math.random();
- let w='clear',temp=18;
- if(winter){if(r<.22){w='snow';temp=-3+Math.round(Math.random()*5)}else if(r<.36){w='cold';temp=-8+Math.round(Math.random()*6)}else if(r<.48){w='rain';temp=3+Math.round(Math.random()*5)}else{temp=4+Math.round(Math.random()*6)}}
- else if(summer){if(r<.18){w='heat';temp=32+Math.round(Math.random()*8)}else if(r<.32){w='storm';temp=25+Math.round(Math.random()*6)}else if(r<.48){w='rain';temp=18+Math.round(Math.random()*6)}else{temp=22+Math.round(Math.random()*7)}}
- else{if(r<.24){w='rain';temp=10+Math.round(Math.random()*8)}else if(r<.34){w='storm';temp=12+Math.round(Math.random()*7)}else{temp=13+Math.round(Math.random()*9)}}
- s.weather=w;s.temperature=temp;
- if(s.disasterCooldown>0)s.disasterCooldown--;else if(Math.random()<.04)triggerDisaster();
- applyWeatherEconomy()
-}
-function applyWeatherEconomy(){
- if(s.weather==='heat'){s.economy-=1;s.sectors.energy-=1}
- if(s.weather==='cold'){s.budget-=8;s.sectors.energy-=1}
- if(s.weather==='storm'){s.budget-=12;s.sectors.transport-=1}
- if(s.weather==='snow'){s.budget-=6;s.sectors.transport-=1}
- if(s.weather==='rain'&&s.sectors.environment<35)s.budget-=4;
- normalize()
-}
-function triggerDisaster(){
- const d=['flood','wildfire','quake'][Math.floor(Math.random()*3)];s.weather=d;s.disasterCooldown=10;
- if(d==='flood'){s.budget-=120;s.debt+=4;s.approval-=4;s.sectors.transport-=7;s.sectors.housing-=5;s.sectors.environment-=3;s.flags.rebuild='Hochwasser';s.rebuildType='Hochwasser';s.damage=65;s.rebuildStage=1}
- else if(d==='wildfire'){s.budget-=95;s.approval-=3;s.sectors.environment-=8;s.sectors.health-=3;s.flags.rebuild='Großbrand';s.rebuildType='Großbrand';s.damage=50;s.rebuildStage=1}
- else{s.budget-=160;s.debt+=6;s.approval-=5;s.sectors.housing-=7;s.sectors.transport-=8;s.sectors.health-=4;s.flags.rebuild='Erdbeben';s.rebuildType='Erdbeben';s.damage=80;s.rebuildStage=1}
- normalize()
-}
-
-function rebuildOptions(){
- if(!s.flags.rebuild)return[];
- return [
-  ['Sofortiger Notkredit','+220 Mio. Budget, aber deutlich mehr Schulden',{budget:220,debt:12,approval:3,damage:-30,sectors:{housing:4,transport:4}}],
-  ['Steuern vorübergehend erhöhen','Haushalt stabilisieren, aber Zustimmung sinkt',{budget:140,approval:-8,damage:-20,sectors:{commerce:-2}}],
-  ['Hilfsfonds beantragen','Weniger Schulden, aber langsamer Wiederaufbau',{budget:100,approval:2,damage:-18,sectors:{social:2}}],
-  ['Resilient neu aufbauen','Teuer, aber langfristig robuster',{budget:-120,debt:5,approval:6,damage:-40,sectors:{housing:5,transport:5,environment:7,energy:4}}]
- ];
-}
-function applyRebuildChoice(label,e){
- s.budget+=e.budget||0;s.debt+=e.debt||0;s.approval+=e.approval||0;s.damage=clamp(s.damage+(e.damage||0),0,100);
- if(e.sectors)for(const[k,v]of Object.entries(e.sectors))s.sectors[k]=clamp((s.sectors[k]||0)+v,0,100);
- if(s.damage<=15){
-   s.flags.rebuild='';s.rebuildType='';s.rebuildStage=0;s.damage=0;s.approval+=4;
+ if(targetId==='isoCity'){
+   const traffic=document.createElement('div');traffic.className='road-traffic-layer';
+   const specs=[
+     ['road-car road-horizontal','18%','48%'],
+     ['road-car blue road-horizontal rev','28%','48%'],
+     ['road-car yellow road-vertical','46%','28%'],
+     ['road-bus road-vertical rev','46%','58%']
+   ];
+   specs.forEach(([cls,l,t])=>{const el=document.createElement('div');el.className=cls;el.style.left=l;el.style.top=t;traffic.appendChild(el)});
+   if(s.sectors.transport>50){const tr=document.createElement('div');tr.className='road-tram road-horizontal';tr.style.left='20%';tr.style.top='48%';traffic.appendChild(tr)}
+   root.appendChild(traffic);
+   ['',' p2',' p3'].forEach(c=>{const el=document.createElement('div');el.className='person'+c;root.appendChild(el)});
  }else s.rebuildStage++;
  normalize();renderRebuildPanel();renderCity('isoCity');update();save()
 }
@@ -334,7 +342,8 @@ function renderSectors(){
  $('sectorBars').innerHTML=Object.entries(sectorMeta).map(([k,[n,ic]])=>`<div class="sector-row"><span>${ic} ${n}</span><div class="microbar"><i style="width:${s.sectors[k]}%"></i></div><b>${Math.round(s.sectors[k])}</b></div>`).join('')
 }
 function renderDistricts(){
- const top=Object.entries(s.sectors).sort((a,b)=>b[1]-a[1]).slice(0,6);$('districtStrip').innerHTML=top.map(([k,v])=>`<span>${sectorMeta[k][1]} ${sectorMeta[k][0]} ${Math.round(v)}</span>`).join('')
+ const top=Object.entries(s.districtDevelopment).sort((a,b)=>b[1]-a[1]);
+ $('districtStrip').innerHTML=top.map(([name,v])=>`<span>🏙️ ${name} ${Math.round(v)}</span>`).join('')
 }
 function updateAlert(){
  let t='';if(s.approval<35)t='⚠ PROTESTE VOR DEM RATHAUS';else if(s.debt>=s.debtLimit)t='🔒 SCHULDENGRENZE AKTIV';else if(s.timeDebt>=70)t='🌀 SCHWERE ZEITANOMALIEN';
@@ -374,9 +383,11 @@ function start(load=false){if(!load)s=fresh();$('startScreen').classList.add('hi
 $('newBtn').addEventListener('click',()=>start(false));$('continueBtn').addEventListener('click',()=>{try{s={...fresh(),...JSON.parse(localStorage.getItem(SAVE))};start(true)}catch{start(false)}});
 $('nextBtn').addEventListener('click',next);$('compareBtn').addEventListener('click',openCompare);$('closeCompare').addEventListener('click',()=>{$('compareScreen').classList.add('hidden');$('gameScreen').classList.remove('hidden')});$('againBtn').addEventListener('click',()=>start(false));
 document.querySelectorAll('.viewBtn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.viewBtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');s.view=b.dataset.view;renderCity('isoCity',s.view);save()}));
+$('districtSelect').addEventListener('change',()=>{renderEvent()});
+$('applyTasksBtn').addEventListener('click',applySelectedTasks);
 $('dayNightBtn').addEventListener('click',()=>{s.autoTime=!s.autoTime;$('dayNightBtn').textContent=s.autoTime?'🕒 Auto-Zeit':'⏸ Manuelle Zeit';save()});
 $('timeSpeed').addEventListener('change',e=>{s.timeSpeed=Number(e.target.value);save()});
 setInterval(tickClock,1000);
 $('rankingBtn').addEventListener('click',()=>{renderRank();$('startScreen').classList.add('hidden');$('gameScreen').classList.add('hidden');$('endScreen').classList.remove('hidden');$('endTitle').textContent='Lokale Rangliste';$('endText').textContent='Sortiert nach Punkten, bei Gleichstand nach niedriger Zeitschuld.';$('endScore').innerHTML=''});
 const gd=$('guideDialog');$('guideBtn').addEventListener('click',()=>gd.showModal());$('guideClose').addEventListener('click',()=>gd.close());$('deTab').addEventListener('click',()=>{$('guideDE').classList.remove('hidden');$('guideEN').classList.add('hidden')});$('enTab').addEventListener('click',()=>{$('guideDE').classList.add('hidden');$('guideEN').classList.remove('hidden')});
-if(localStorage.getItem(SAVE))$('continueBtn').classList.remove('hidden');renderRank();setTimeout(()=>{if($('timeSpeed'))$('timeSpeed').value=String(s.timeSpeed||3);renderWeather()},0);if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+if(localStorage.getItem(SAVE))$('continueBtn').classList.remove('hidden');renderRank();setTimeout(updateTaskBar,0);setTimeout(()=>{if($('timeSpeed'))$('timeSpeed').value=String(s.timeSpeed||3);renderWeather()},0);if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
